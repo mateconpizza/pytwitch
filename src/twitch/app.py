@@ -301,9 +301,7 @@ class App:
                     return result
 
     def take_input(self, mesg: str = '', prompt: str = 'Query>') -> str:
-        self.menu.keybind.toggle_hidden()
         user_input = self.menu.input(prompt=prompt, mesg=mesg)
-        self.menu.keybind.toggle_hidden(restore=True)
         if not user_input:
             return ''
         return user_input.strip()

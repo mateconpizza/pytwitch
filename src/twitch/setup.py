@@ -52,7 +52,7 @@ def menu(args: argparse.Namespace) -> MenuInterface:
         prompt='Twitch> ',
         lines=15,
         width='85%',
-        height='60%',
+        height='60%' if args.menu == 'rofi' else '80%',
         markup=args.no_markup,
         ansi=args.no_ansi,
         location='center',

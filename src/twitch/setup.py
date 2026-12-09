@@ -13,7 +13,9 @@ from twitch.api import Credentials
 from twitch.api import TwitchApi
 from twitch.app import App
 from twitch.client import Fetcher
-from twitch.constants.help import HELP_TEXT
+from twitch.constants import HELP_TEXT
+from twitch.player import PLAYERS
+from twitch.player import Player
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -32,6 +34,7 @@ def args() -> argparse.Namespace:
     # options
     parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
     parser.add_argument('-e', '--env', type=str)
+    parser.add_argument('-p', '--player', choices=PLAYERS, default=Player.MPV.value, metavar='PLAYER')
     parser.add_argument('-b', '--browse', action='store_true')
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')

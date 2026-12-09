@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from typing import NewType
 
+# api
+TWITCH_STREAM_BASE_URL = 'https://www.twitch.tv/'
+TWITCH_CHAT_BASE_URL = 'https://www.twitch.tv/popout/'
+TWITCH_API_BASE_URL = 'https://api.twitch.tv/helix/'
+
 # others
 UserCancel = NewType('UserCancel', int)
 UserConfirms = NewType('UserConfirms', int)

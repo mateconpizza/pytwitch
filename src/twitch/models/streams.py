@@ -9,8 +9,8 @@ from pyselector.markup import PangoSpan
 from twitch import fmt
 from twitch.constants import LIVE_ICON
 from twitch.constants import TITLE_MAX_LENGTH
-from twitch.constants.api import TWITCH_CHAT_BASE_URL
-from twitch.constants.api import TWITCH_STREAM_BASE_URL
+from twitch.constants import TWITCH_CHAT_BASE_URL
+from twitch.constants import TWITCH_STREAM_BASE_URL
 
 
 @dataclass
@@ -102,7 +102,7 @@ class FollowedStream:
 
     @property
     def url(self) -> str:
-        return str(TWITCH_STREAM_BASE_URL.join(self.user_login))
+        return f'{TWITCH_STREAM_BASE_URL}{self.user_login}'
 
     @property
     def category(self) -> str:
@@ -122,7 +122,7 @@ class FollowedStream:
 
     @property
     def chat(self) -> str:
-        return str(TWITCH_CHAT_BASE_URL.join(f'{self.user_login}/chat'))
+        return f'{TWITCH_CHAT_BASE_URL}{self.user_login}/chat'
 
     def __str__(self) -> str:
         user = str(

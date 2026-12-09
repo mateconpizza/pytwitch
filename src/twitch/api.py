@@ -19,7 +19,7 @@ from tenacity import stop_after_attempt
 from tenacity import wait_fixed
 
 from twitch._exceptions import EnvValidationError
-from twitch.constants.api import TWITCH_API_BASE_URL
+from twitch.constants import TWITCH_API_BASE_URL
 
 if typing.TYPE_CHECKING:
     from collections.abc import Iterator
@@ -104,7 +104,7 @@ class API:
 
     def __init__(self, credentials: Credentials) -> None:
         self.credentials = credentials
-        self.base_url = TWITCH_API_BASE_URL
+        self.base_url = httpx.URL(TWITCH_API_BASE_URL)
 
     async def load_client(self) -> None:
         self.client = httpx.AsyncClient(headers=self._get_request_headers())

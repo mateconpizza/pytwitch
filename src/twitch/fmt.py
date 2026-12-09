@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 import string
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from typing import Any
 
 
 def date(dt_string: str) -> str:
     dt = datetime.fromisoformat(dt_string.rstrip('Z'))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if dt.date() == now.date():
-        return f"Today: {dt.strftime('%H:%M')}"
+        return f'Today: {dt.strftime("%H:%M")}'
     return dt.strftime('%Y-%m-%d: %H:%M')
 
 
@@ -37,8 +37,8 @@ def dhms_from_seconds(seconds: int) -> str:
 
 def calculate_live_time(dt: str) -> str:
     """Calculates the live time of a Twitch channel."""
-    started_at = datetime.fromisoformat(dt).replace(tzinfo=timezone.utc)
-    live_since = dhms_from_seconds(date_diff_in_seconds(datetime.now(timezone.utc), started_at))
+    started_at = datetime.fromisoformat(dt).replace(tzinfo=UTC)
+    live_since = dhms_from_seconds(date_diff_in_seconds(datetime.now(UTC), started_at))
     return f'{live_since} ago'
 
 

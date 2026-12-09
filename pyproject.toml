@@ -21,43 +21,55 @@ dependencies = [
   "pyselector>=0.0.42",
 ]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/twitch"]
-
 [project.scripts]
 pytwitch = "twitch.__main__:main"
+
+[dependency-groups]
+dev = [
+  "coverage",
+  "pytest",
+  "ruff",
+  "ty",
+  "types-pyyaml>=6.0.12.20261206",
+]
 
 [tool.hatch.version]
 path = "src/twitch/__about__.py"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/twitch"]
+
 [tool.pytest.ini_options]
-pythonpath = "src"
+pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.coverage.report]
-exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]
 
-[tool.mypy]
-hide_error_codes = false
-show_error_code_links = true
-enable_error_code = ["ignore-without-code"]
-show_error_context = true
-show_column_numbers = true
-ignore_missing_imports = true
-pretty = true
-warn_no_return = true
-warn_unused_ignores = true
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+unused-ignore-comment = "warn"
+unused-type-ignore-comment = "warn"
 
-[[tool.mypy.overrides]]
-module = "yaml.*"
-ignore_missing_imports = true
+[tool.ty.analysis]
+allowed-unresolved-imports = ["**"]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.terminal]
+output-format = "full"
 
 [tool.ruff]
 fix = false
 line-length = 120
 show-fixes = true
-target-version = "py37"
-exclude = [".venv", ".mypy_cache", ".pytest_cache"]
+target-version = "py311"
+exclude = [".venv", ".pytest_cache"]
 
 [tool.ruff.format]
 quote-style = "single"
@@ -88,7 +100,6 @@ select = [
   "PLE",
   "PLR",
   "PLW",
-  # "Q",
   "RUF",
   "S",
   "T",
@@ -101,7 +112,6 @@ extend-select = [
   "B",   # (flake8-bugbear)
   "BLE", # (flake8-blind-except)
   "C4",  # (flake8-comprehensions)
-  # "ERA",  # (eradicate)
   "I",   # (isort)
   "ICN", # (flake8-import-conventions)
   "INP", # (flake8-no-pep420)
@@ -110,7 +120,6 @@ extend-select = [
   "PGH", # (pygrep-hooks)
   "PIE", # (flake8-pie)
   "PTH", # (flake8-use-pathlib)
-  # "Q",   # (flake8-quotes)
   "RET", # (flake8-return)
   "RSE", # (flake8-raise)
   "RUF", # (ruff-specific-rules)

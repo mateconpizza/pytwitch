@@ -7,6 +7,7 @@ from typing import NewType
 # others
 UserCancel = NewType('UserCancel', int)
 UserConfirms = NewType('UserConfirms', int)
+ActionAborted = NewType('ActionAborted', int)
 TITLE_MAX_LENGTH = 80
 
 # ui
@@ -31,19 +32,3 @@ SQUARE: str = '■'
 # icons
 LIVE_ICON = CIRCLE
 SEPARATOR = f' {MIDDLE_DOT} '
-
-# keybinds
-DEFAULT_KEYBINDS = """
-keybinds:
-  group_by_cat: ctrl-t
-  multiselection: ctrl-M
-  open_chat: ctrl-o
-  search_by_game: ctrl-s
-  search_by_query: ctrl-C
-  show_information: ctrl-i
-  show_keys: ctrl-K
-  top_games: ctrl-G
-  top_streams: ctrl-S
-  videos: ctrl-E
-  clips: ctrl-J
-"""

@@ -7,7 +7,6 @@ import os
 import typing
 from pathlib import Path
 from typing import Any
-from typing import Iterator
 
 import httpx
 from dotenv import load_dotenv
@@ -23,6 +22,8 @@ from twitch._exceptions import EnvValidationError
 from twitch.constants.api import TWITCH_API_BASE_URL
 
 if typing.TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from twitch.datatypes import HeaderTypes
     from twitch.datatypes import QueryParamTypes
     from twitch.datatypes import TwitchApiResponse
@@ -53,8 +54,8 @@ def _validate_credentials(credentials: dict[str, str]) -> None:
     """
     for k, v in credentials.items():
         if not v:
-            err_msg = f'Missing required environment variable: {k}'
-            raise EnvValidationError(err_msg)
+            err = f'Missing required environment variable: {k}'
+            raise EnvValidationError(err)
 
 
 def load_envs(filepath: str | None = None) -> None:
@@ -125,7 +126,7 @@ class API:
         if not self.client:
             return
         await self.client.aclose()
-        self.client = None
+        self.client = None  # ty: ignore[invalid-assignment]
 
     async def send_request(self, url: URL, query_params: QueryParamTypes, timeout: int = 5) -> httpx.Response:
         r = await self.client.get(url, params=query_params, timeout=timeout)
@@ -177,7 +178,7 @@ class Content:
     def __init__(self, api: API) -> None:
         self.api = api
 
-    async def get_clips(self, user_id: str) -> list[dict[str, Any]]:
+    async def get_clips(self, user_id: int) -> list[dict[str, Any]]:
         """Gets one or more video clips that were captured from streams."""
         # https://dev.twitch.tv/docs/api/reference#get-clips
         endpoint = URL('clips')
@@ -191,7 +192,7 @@ class Content:
         log.info("got user_id='%s' clips len='%s'", user_id, len(data))
         return data
 
-    async def get_videos(self, user_id: str) -> list[dict[str, Any]]:
+    async def get_videos(self, user_id: int) -> list[dict[str, Any]]:
         """
         Gets information about one or more published videos.
 
@@ -215,7 +216,7 @@ class Content:
         log.info("got user_id='%s' videos len='%s'", user_id, len(data))
         return data
 
-    async def search_categories(self, query: str) -> dict[str, Any]:
+    async def search_categories(self, query: str) -> list[dict[str, Any]]:
         """
         Gets the games or categories that match the specified query.
         """
@@ -226,7 +227,7 @@ class Content:
         response = await self.api.request_get(endpoint, params)
         return response['data']
 
-    async def search_channels(self, query: str, live_only: bool = True) -> dict[str, Any]:
+    async def search_channels(self, query: str, live_only: bool = True) -> list[dict[str, Any]]:
         """
         Gets the channels that match the specified query and have
         streamed content within the past 6 months.
@@ -238,7 +239,11 @@ class Content:
         response = await self.api.request_get(endpoint, params)
         return response['data']
 
-    async def get_streams_by_game_id(self, game_id: int, max_items: int = DEFAULT_REQUESTED_ITEMS) -> dict[str, Any]:
+    async def get_streams_by_game_id(
+        self,
+        game_id: int,
+        max_items: int = DEFAULT_REQUESTED_ITEMS,
+    ) -> list[dict[str, Any]]:
         """
         Gets a list of all streams.
         """
@@ -249,7 +254,7 @@ class Content:
         response = await self.api.request_get(endpoint, params, max_items=max_items)
         return response['data']
 
-    async def get_top_streams(self) -> dict[str, Any]:
+    async def get_top_streams(self) -> list[dict[str, Any]]:
         """
         Gets a list of all streams.
         """
@@ -272,7 +277,7 @@ class Content:
         log.debug("games_info_len='%s'", len(data))
         return data
 
-    async def get_top_games(self, items_max: int = MAX_ITEMS_PER_REQUEST) -> dict[str, Any]:
+    async def get_top_games(self, items_max: int = MAX_ITEMS_PER_REQUEST) -> list[dict[str, Any]]:
         """
         Gets information about all broadcasts on Twitch.
         """
@@ -333,7 +338,7 @@ class Channels:
         response = await self.api.request_get(endpoint, params, max_items=max_followed_channels)
         return [c['broadcaster_id'] for c in response['data']]
 
-    async def get_info(self, user_id: str) -> list[dict[str, Any]]:
+    async def get_info(self, user_id: int) -> list[dict[str, Any]]:
         """
         Fetches information about one channel.
         """

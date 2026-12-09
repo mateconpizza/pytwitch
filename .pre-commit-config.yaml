@@ -1,69 +1,53 @@
-# See https://pre-commit.com for more information
-# See https://pre-commit.com/hooks.html for more hooks
 repos:
+  # General checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
       - id: end-of-file-fixer
-      - id: requirements-txt-fixer
       - id: trailing-whitespace
-      - id: detect-private-key
-
-  # Autoflake
-  - repo: https://github.com/PyCQA/autoflake
-    rev: v2.3.1
+        args: [--markdown-linebreak-ext=md]
+  # YAML formatter
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
     hooks:
-      - id: autoflake
-
-  # Prettier
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v4.0.0-alpha.8
-    hooks:
-      - id: prettier
+      - id: yamlfmt
         types: [yaml]
-
   # Ruff
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.11
+    rev: v0.17.6
     hooks:
-      - id: ruff
-
-  # Pyupgrade
-  - repo: https://github.com/asottile/pyupgrade
-    rev: v3.21.2
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+        types_or: [python, pyi]
+  # ty
+  - repo: https://github.com/astral-sh/ty-pre-commit
+    rev: v1.3.0
     hooks:
-      - id: pyupgrade
-
-  # MyPy
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.1
+      - id: ty
+        args: [--isolated]
+  # uv
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.13
     hooks:
-      - id: mypy
-
+      - id: uv-lock
+        args: [--check]
   # Validate pyproject
   - repo: https://github.com/abravalheri/validate-pyproject
-    rev: v0.24.1
+    rev: v0.27
     hooks:
       - id: validate-pyproject
-
-  # Spell
+  # Spell checking
   - repo: https://github.com/crate-ci/typos
-    rev: v1.42.0
+    rev: v1.53.0
     hooks:
       - id: typos
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.1
-    hooks:
-      - id: codespell
-
   # Security
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.0
+    rev: v8.30.1
     hooks:
       - id: gitleaks
-
-  # - repo: https://github.com/asottile/dead
-  #   rev: v1.5.2
-  #   hooks:
-  #     - id: dead

@@ -9,17 +9,15 @@ from typing import Any
 
 from pyselector import Menu
 
-from twitch import config
 from twitch.api import Credentials
 from twitch.api import TwitchApi
-from twitch.app import TwitchApp
-from twitch.client import TwitchFetcher
-from twitch.constants import DEFAULT_KEYBINDS
+from twitch.app import App
+from twitch.client import Fetcher
 from twitch.constants.help import HELP_TEXT
-from twitch.constants.path import CONFIGFILE
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
+
 
 log = logging.getLogger(__name__)
 
@@ -30,13 +28,11 @@ def args() -> argparse.Namespace:
     opts_group = parser.add_argument_group(title='options')
     opts_group.add_argument('--no-markup', action='store_false')
     opts_group.add_argument('--no-ansi', action='store_false')
-    opts_group.add_argument('--no-conf', action='store_false')
 
     # options
     parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
     parser.add_argument('-e', '--env', type=str)
-    parser.add_argument('-C', '--channel', action='store_true')
-    parser.add_argument('-G', '--games', action='store_true')
+    parser.add_argument('-b', '--browse', action='store_true')
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
@@ -49,28 +45,9 @@ def args() -> argparse.Namespace:
     return args
 
 
-def keybinds(t: TwitchApp) -> TwitchApp:
-    keys = config.get_keybinds(CONFIGFILE, DEFAULT_KEYBINDS)
-    keymap = t.menu.keybind
-    keymap.add(bind=keys.group_by_cat, action=t.show_group_by_cat, hidden=True, description='show by games')
-    keymap.add(bind=keys.show_information, action=t.show_item_info, hidden=True, description='display item info')
-    keymap.add(bind=keys.open_chat, action=t.open_chat, hidden=True, description='launch chat')
-    keymap.add(bind=keys.show_keys, action=t.show_keybinds, hidden=False, description='show available keybinds')
-    keymap.add(bind=keys.search_by_game, action=t.show_by_game, hidden=True, description='search game by query')
-    keymap.add(bind=keys.search_by_query, action=t.show_by_query, hidden=True, description='search channel by query')
-    keymap.add(bind=keys.multiselection, action=t.multi_selection, hidden=True, description='enable multiselection')
-
-    # Content
-    keymap.add(bind=keys.top_streams, action=t.show_top_streams, hidden=True, description='show top streams')
-    keymap.add(bind=keys.top_games, action=t.show_top_games, hidden=True, description='show top games')
-    keymap.add(bind=keys.videos, action=t.show_videos, hidden=True, description='show videos')
-    keymap.add(bind=keys.clips, action=t.show_clips, hidden=True, description='show clips')
-    return t
-
-
 def menu(args: argparse.Namespace) -> MenuInterface:
     menu = Menu.get(args.menu)
-    menu.select = functools.partial(
+    menu.select = functools.partial(  # ty: ignore[invalid-assignment]
         menu.select,
         prompt='Twitch> ',
         lines=15,
@@ -88,17 +65,18 @@ async def test(**kwargs: Any) -> int:  # noqa: ARG001
     return 0
 
 
-async def app(menu: MenuInterface, args: argparse.Namespace) -> TwitchApp:
+async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
     credentials = Credentials.load(args.env)
     credentials.validation()
     api = TwitchApi(credentials)
-    fetcher = TwitchFetcher(api)
+
+    fetcher = Fetcher(api)
     await fetcher.api.load_client()
-    return TwitchApp(
+
+    return App(
         fetcher=fetcher,
         menu=menu,
-        player_conf=args.no_conf,
-        keys=config.get_keybinds(CONFIGFILE, DEFAULT_KEYBINDS),
+        player=args.player,
         markup=args.no_markup,
         ansi=args.no_ansi,
     )

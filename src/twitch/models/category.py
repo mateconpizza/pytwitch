@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping  # noqa: TC003
 
 from pydantic.dataclasses import dataclass
 from pyselector.colors import Color
@@ -10,16 +10,14 @@ from pyselector.markup import PangoSpan
 
 from twitch import fmt
 from twitch.constants import LIVE_ICON
-
-if TYPE_CHECKING:
-    from twitch.models.channels import FollowedChannelInfo
-    from twitch.models.streams import FollowedStream
+from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
+from twitch.models.streams import FollowedStream  # noqa: TC001
 
 
 @dataclass
 class Category:
     name: str
-    channels: dict[str, FollowedStream | FollowedChannelInfo]
+    channels: Mapping[str, FollowedStream | FollowedChannelInfo]
     markup: bool = True
     playable: bool = False
     ansi: bool = False
@@ -47,15 +45,17 @@ class Category:
     def viewers_fmt(self) -> str:
         if self.channels_live() == 0:
             return ''
-        return PangoSpan(
-            f'{fmt.number(self.total_viewers())} viewers',
-            font_variant='small-caps',
-            size='small',
-            weight='bold',
-            foreground=Color.yellow(),
-            fg_ansi='yellow',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                f'{fmt.number(self.total_viewers())} viewers',
+                font_variant='small-caps',
+                size='small',
+                weight='bold',
+                foreground=Color.yellow(),
+                fg_ansi='yellow',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
@@ -63,33 +63,37 @@ class Category:
         nlive = self.channels_live()
         if nlive == 0:
             return ''
-        live = f'{LIVE_ICON} {nlive}'
-        return PangoSpan(
-            live,
-            foreground=Color.red(),
-            fg_ansi='red',
-            size='medium',
-            weight='heavy',
-            markup=self.markup,
-            ansi=self.ansi,
+        live = f'{LIVE_ICON} {nlive} users'
+        return str(
+            PangoSpan(
+                live,
+                foreground=Color.red(),
+                fg_ansi='red',
+                size='medium',
+                weight='heavy',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     def offline_fmt(self) -> str:
-        return PangoSpan(
-            f'{LIVE_ICON} Offline',
-            foreground=Color.grey(),
-            fg_ansi='grey',
-            size='x-large',
-            sub=True,
-            alpha='45%',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                f'{LIVE_ICON} Offline',
+                foreground=Color.grey(),
+                fg_ansi='grey',
+                size='x-large',
+                sub=True,
+                alpha='45%',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def name_fmt(self) -> str:
         name = fmt.sanitize(self.name)
-        return PangoSpan(name, weight='bold', size='large', fg_ansi='cyan', markup=self.markup, ansi=self.ansi)
+        return str(PangoSpan(name, weight='bold', size='large', fg_ansi='cyan', markup=self.markup, ansi=self.ansi))
 
     def online_str(self) -> str:
         return f'{self.name_fmt} {self.online_fmt} {self.viewers_fmt()}'
@@ -113,7 +117,7 @@ class Game:
     @property
     def name_str(self) -> str:
         name = fmt.sanitize(self.name)
-        return PangoSpan(name, weight='bold', size='medium', markup=self.markup, ansi=self.ansi)
+        return str(PangoSpan(name, weight='bold', size='medium', markup=self.markup, ansi=self.ansi))
 
     def __str__(self) -> str:
         return f'{self.name_str}'

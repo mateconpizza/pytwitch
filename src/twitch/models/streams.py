@@ -45,44 +45,59 @@ class FollowedStream:
     @property
     def title_str(self) -> str:
         title = fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH))
-        return PangoSpan(title, size='medium', foreground='grey', fg_ansi='white', markup=self.markup, ansi=self.ansi)
+        return str(
+            PangoSpan(
+                title,
+                size='medium',
+                foreground='grey',
+                fg_ansi='white',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
+        )
 
     @property
     def live_since(self) -> str:
         since = fmt.calculate_live_time(self.started_at)
-        return PangoSpan(
-            f'({since})',
-            sub=True,
-            foreground=Color.grey(),
-            fg_ansi='grey',
-            size='x-large',
-            style='italic',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                f'({since})',
+                sub=True,
+                foreground=Color.grey(),
+                fg_ansi='grey',
+                size='x-large',
+                style='italic',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def live_icon(self) -> str:
-        return PangoSpan(
-            LIVE_ICON,
-            foreground=Color.red(),
-            fg_ansi='red',
-            size='large',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                LIVE_ICON,
+                foreground=Color.red(),
+                fg_ansi='red',
+                size='large',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def viewers_fmt(self) -> str:
         viewers = fmt.number(self.viewer_count)
-        return PangoSpan(
-            viewers,
-            size='medium',
-            weight='bold',
-            foreground=Color.red(),
-            fg_ansi='red',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                viewers,
+                size='medium',
+                weight='bold',
+                foreground=Color.red(),
+                fg_ansi='red',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
@@ -92,15 +107,17 @@ class FollowedStream:
     @property
     def category(self) -> str:
         game = fmt.sanitize(self.game_name) if self.markup else self.game_name
-        return PangoSpan(
-            game,
-            foreground='orange',
-            fg_ansi='yellow',
-            weight='bold',
-            size='medium',
-            font_variant='all-small-caps',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                game,
+                foreground='orange',
+                fg_ansi='yellow',
+                weight='bold',
+                size='medium',
+                font_variant='all-small-caps',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
@@ -108,14 +125,16 @@ class FollowedStream:
         return str(TWITCH_CHAT_BASE_URL.join(f'{self.user_login}/chat'))
 
     def __str__(self) -> str:
-        user = PangoSpan(
-            self.name,
-            weight='bold',
-            foreground=Color.cyan(),
-            fg_ansi='cyan',
-            size='large',
-            markup=self.markup,
-            ansi=self.ansi,
+        user = str(
+            PangoSpan(
+                self.name,
+                weight='bold',
+                foreground=Color.cyan(),
+                fg_ansi='cyan',
+                size='large',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
         output = f'{user} {self.live_icon} {self.viewers_fmt} '
         output += f'{self.title_str} {self.live_since} {self.category}'

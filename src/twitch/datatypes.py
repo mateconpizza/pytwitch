@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from collections.abc import MutableMapping
 from typing import Any
-from typing import Mapping
-from typing import MutableMapping
-from typing import Union
+from typing import TypeAlias
 
 from twitch.models.channels import ChannelInfo
 from twitch.models.channels import FollowedChannel
@@ -20,15 +20,8 @@ HeaderTypes = Mapping[str, Any]
 
 TwitchApiResponse = Mapping[str, Any]
 
-TwitchChannel = Union[
-    FollowedChannel,
-    FollowedStream,
-    FollowedChannelInfo,
-    ChannelInfo,
-]
-
-TwitchContent = Union[
-    FollowedContentClip,
-    FollowedContentVideo,
-    TwitchChannel,
-]
+TwitchChannel: TypeAlias = FollowedChannel | FollowedStream | FollowedChannelInfo | ChannelInfo
+TwitchContent: TypeAlias = FollowedContentClip | FollowedContentVideo | TwitchChannel
+TwitchItem = TwitchChannel | TwitchContent
+TwitchItems: TypeAlias = Mapping[str, TwitchItem]
+TwitchData: TypeAlias = tuple[TwitchItems, str]

@@ -15,7 +15,6 @@ class Clipboard(NamedTuple):
 
 
 def get_clipboard() -> Clipboard:
-    # TODO: [ ] add support for other platforms
     clipboards: dict[str, Clipboard] = {
         'xclip': Clipboard(
             copy='xclip -selection clipboard',
@@ -30,8 +29,8 @@ def get_clipboard() -> Clipboard:
         if shutil.which(name):
             logger.info(f'clipboard command: {clipboard!r}')
             return clipboard
-    err_msg = 'No suitable clipboard command found.'
-    raise FileNotFoundError(err_msg)
+    err = 'No suitable clipboard command found.'
+    raise FileNotFoundError(err)
 
 
 def copy(item: str) -> int:
@@ -40,7 +39,7 @@ def copy(item: str) -> int:
     args = shlex.split(get_clipboard().copy)
     try:
         with subprocess.Popen(args, stdin=subprocess.PIPE) as proc:  # noqa: S603
-            proc.stdin.write(data)  # type: ignore[union-attr]
+            proc.stdin.write(data)  # ty: ignore[missing-union-attribute]
             logger.debug("Copied '%s' to clipboard", item)
     except subprocess.SubprocessError as e:
         logger.error("Failed to copy '%s' to clipboard: %s", item, e)

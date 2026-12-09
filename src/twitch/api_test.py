@@ -1,0 +1,56 @@
+# api_test.py
+
+"""TwitchApi that answers from JSON fixtures instead of the network."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+
+from twitch.api import Credentials
+from twitch.api import TwitchApi
+
+# endpoint -> {query param: item field}
+FILTERS = {
+    'streams': {'game_id': 'game_id'},
+    'videos': {'user_id': 'user_id'},
+    'clips': {'broadcaster_id': 'broadcaster_id'},
+    'games': {'id': 'id'},
+    'channels': {'broadcaster_id': 'broadcaster_id'},
+}
+
+
+class APITest(TwitchApi):
+    def __init__(self, credentials: Credentials, fixtures: Path | str = 'fixtures') -> None:
+        super().__init__(credentials)
+        self.fixtures = Path(fixtures)
+
+    async def load_client(self) -> None:
+        self.client = httpx.AsyncClient(
+            headers=self._get_request_headers(),
+            transport=httpx.MockTransport(self._handle),
+        )
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        endpoint = request.url.path.removeprefix(self.base_url.path).strip('/')
+        # 'streams/followed' -> fixtures/streams_followed.json
+        path = self.fixtures / f'{endpoint.replace("/", "_")}.json'
+        if not path.is_file():
+            return httpx.Response(404, json={'message': f'missing fixture: {path}'})
+
+        items = json.loads(path.read_text(encoding='utf-8'))
+        query = request.url.params
+
+        for param, field in FILTERS.get(endpoint, {}).items():
+            if param in query:
+                wanted = set(query.get_list(param))
+                items = [i for i in items if str(i.get(field)) in wanted]
+
+        # Fake pagination: the cursor is just the next offset
+        start = int(query.get('after', 0))
+        end = start + int(query.get('first', 20))
+        pagination = {'cursor': str(end)} if end < len(items) else {}
+
+        return httpx.Response(200, json={'data': items[start:end], 'pagination': pagination})

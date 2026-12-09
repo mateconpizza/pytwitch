@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import functools
 import logging
+import os
 from typing import TYPE_CHECKING
 from typing import Any
 
@@ -11,6 +12,7 @@ from pyselector import Menu
 
 from twitch.api import Credentials
 from twitch.api import TwitchApi
+from twitch.api_test import APITest
 from twitch.app import App
 from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
@@ -71,7 +73,9 @@ async def test(**kwargs: Any) -> int:  # noqa: ARG001
 async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
     credentials = Credentials.load(args.env)
     credentials.validation()
-    api = TwitchApi(credentials)
+
+    cls = APITest if os.getenv('TWITCH_FAKE') else TwitchApi
+    api = cls(credentials)
 
     fetcher = Fetcher(api)
     await fetcher.api.load_client()

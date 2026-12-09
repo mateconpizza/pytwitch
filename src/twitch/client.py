@@ -6,8 +6,6 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 from typing import Any
-from typing import Iterable
-from typing import Mapping
 from typing import Protocol
 
 from twitch.helpers import astimeit
@@ -22,6 +20,10 @@ from twitch.models.content import FollowedContentVideo
 from twitch.models.streams import FollowedStream
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from collections.abc import Iterator
+    from collections.abc import Mapping
+
     from twitch.api import TwitchApi
 
 logger = logging.getLogger(__name__)
@@ -55,7 +57,7 @@ def merge_data(channels: Mapping[str, Item], streams: Mapping[str, Item]) -> Map
     return {**streams, **{k: v for k, v in channels.items() if k not in streams}}
 
 
-class TwitchFetcher:
+class Fetcher:
     def __init__(self, api: TwitchApi) -> None:
         self.api = api
         self.online: int = 0
@@ -64,7 +66,7 @@ class TwitchFetcher:
         return await self.api.close()
 
     @astimeit
-    async def channels_and_streams(self, markup: bool, ansi: bool) -> Mapping[str, Item]:
+    async def channels_and_streams(self, markup: bool = False, ansi: bool = False) -> Mapping[str, Item]:
         cdata, sdata = await asyncio.gather(
             self.api.channels.all(),
             self.api.channels.streams(),
@@ -76,46 +78,58 @@ class TwitchFetcher:
         return merge_data(c, s)
 
     @astimeit
-    async def videos(self, user_id: str, markup: bool, ansi: bool) -> Iterable[FollowedContentVideo]:
-        data = await self.api.content.get_videos(user_id=user_id)
-        return (FollowedContentVideo(**video, markup=markup, ansi=ansi) for video in data)
-
-    @astimeit
-    async def clips(self, user_id: str, markup: bool, ansi: bool) -> Iterable[FollowedContentClip]:
-        data = await self.api.content.get_clips(user_id=user_id)
-        return (FollowedContentClip(**clip, markup=markup, ansi=ansi) for clip in data)
-
-    @astimeit
-    async def streams_by_game_id(self, game_id: str, markup: bool, ansi: bool) -> Iterable[FollowedStream]:
-        logger.debug('getting streams by game_id: %s', game_id)
-        data = await self.api.content.get_streams_by_game_id(game_id)
+    async def streams(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedStream]:
+        data = await self.api.channels.streams()
         return (FollowedStream(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
-    async def games_by_query(self, query: str, markup: bool, ansi: bool) -> Iterable[Game]:
+    async def channels(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedChannel]:
+        data = await self.api.channels.all()
+        return (FollowedChannel(**item, markup=markup, ansi=ansi) for item in data)
+
+    @astimeit
+    async def videos(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentVideo]:
+        data = await self.api.content.get_videos(user_id=int(user_id))
+        return (FollowedContentVideo(**video, markup=markup, ansi=ansi) for video in data)
+
+    @astimeit
+    async def clips(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentClip]:
+        data = await self.api.content.get_clips(user_id=int(user_id))
+        return (FollowedContentClip(**clip, markup=markup, ansi=ansi) for clip in data)
+
+    @astimeit
+    async def streams_by_game_id(
+        self, game_id: str, markup: bool = False, ansi: bool = False
+    ) -> Iterable[FollowedStream]:
+        logger.debug('getting streams by game_id: %s', game_id)
+        data = await self.api.content.get_streams_by_game_id(int(game_id))
+        return (FollowedStream(**item, markup=markup, ansi=ansi) for item in data)
+
+    @astimeit
+    async def games_by_query(self, query: str, markup: bool = False, ansi: bool = False) -> Iterable[Game]:
         data = await self.api.content.search_categories(query)
         return (Game(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
     async def channels_by_query(
         self, query: str, markup: bool, ansi: bool, live_only: bool = True
-    ) -> Iterable[FollowedChannel]:
+    ) -> Iterator[Channel]:
         data = await self.api.content.search_channels(query, live_only=live_only)
         data_sorted_by_live = sorted(data, key=lambda c: c['is_live'], reverse=True)
         return (Channel(**item, markup=markup, ansi=ansi) for item in data_sorted_by_live if item['game_name'])
 
     @astimeit
-    async def top_streams(self, markup: bool, ansi: bool) -> Iterable[FollowedStream]:
+    async def top_streams(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedStream]:
         data = await self.api.content.get_top_streams()
         return (FollowedStream(**s, markup=markup, ansi=ansi) for s in data)
 
     @astimeit
-    async def top_games(self, items_max: int, markup: bool, ansi: bool) -> Iterable[Category]:
+    async def top_games(self, items_max: int, markup: bool = False, ansi: bool = False) -> Iterator[Game]:
         data = await self.api.content.get_top_games(items_max)
-        return (Game(**g, markup=markup, asni=ansi) for g in data)
+        return (Game(**g, markup=markup, ansi=ansi) for g in data)
 
     @astimeit
-    async def top_games_with_streams(self, markup: bool, ansi: bool) -> Mapping[str, Category]:
+    async def top_games_with_streams(self, markup: bool = False, ansi: bool = False) -> Mapping[str, Category]:
         max_games, max_streams = (30, 35)
         top_games = await self.top_games(max_games, markup, ansi)
         games_streams_data = await self._top_games_streams_data(top_games, max_games, max_streams)
@@ -123,12 +137,12 @@ class TwitchFetcher:
 
     @astimeit
     async def _top_games_streams_data(
-        self, top_games: Iterable[Category], max_games: int, max_streams: int
+        self, top_games: Iterator[Game], max_games: int, max_streams: int
     ) -> list[list[dict[str, Any]]]:
         task: list[asyncio.Task] = []
         create = asyncio.create_task
         for game in top_games:
             if len(task) == max_games:
                 break
-            task.append(create(self.api.content.get_streams_by_game_id(game.id, max_items=max_streams)))
+            task.append(create(self.api.content.get_streams_by_game_id(int(game.id), max_items=max_streams)))
         return await asyncio.gather(*task)

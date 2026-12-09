@@ -50,56 +50,64 @@ class FollowedContentClip:
     @property
     def title_fmt(self) -> str:
         title = fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH))
-        return PangoSpan(
-            title,
-            size='medium',
-            foreground=Color.white(),
-            fg_ansi='white',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                title,
+                size='medium',
+                foreground=Color.white(),
+                fg_ansi='white',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def viewers_fmt(self) -> str:
         viewers = f'views: {fmt.number(self.view_count)}'
-        return PangoSpan(
-            viewers,
-            size='medium',
-            weight='light',
-            foreground=Color.red(),
-            fg_ansi='red',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                viewers,
+                size='medium',
+                weight='light',
+                foreground=Color.red(),
+                fg_ansi='red',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def duration_fmt(self) -> str:
         duration = f'duration: {self.duration}s'
-        return PangoSpan(
-            duration,
-            size='medium',
-            weight='light',
-            foreground='orange',
-            fg_ansi='yellow',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                duration,
+                size='medium',
+                weight='light',
+                foreground='orange',
+                fg_ansi='yellow',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def item_id(self) -> str:
-        return PangoSpan(self.key, foreground=Color.grey(), fg_ansi='grey', markup=self.markup, ansi=self.ansi)
+        return str(PangoSpan(self.key, foreground=Color.grey(), fg_ansi='grey', markup=self.markup, ansi=self.ansi))
 
     @property
     def created_date(self) -> str:
-        return PangoSpan(
-            fmt.date(self.created_at),
-            size='medium',
-            foreground='orange',
-            fg_ansi='yellow',
-            weight='bold',
-            font_variant='all-small-caps',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                fmt.date(self.created_at),
+                size='medium',
+                foreground='orange',
+                fg_ansi='yellow',
+                weight='bold',
+                font_variant='all-small-caps',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     def __str__(self) -> str:
@@ -142,62 +150,72 @@ class FollowedContentVideo:
     @property
     def title_fmt(self) -> str:
         title = fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH))
-        return PangoSpan(
-            title,
-            size='medium',
-            foreground='grey',
-            fg_ansi='white',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                title,
+                size='medium',
+                foreground='grey',
+                fg_ansi='white',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def viewers_fmt(self) -> str:
         viewers = fmt.number(self.view_count)
-        return PangoSpan(
-            viewers,
-            size='medium',
-            weight='light',
-            foreground=Color.red(),
-            fg_ansi='red',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                viewers,
+                size='medium',
+                weight='light',
+                foreground=Color.red(),
+                fg_ansi='red',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def duration_fmt(self) -> str:
-        return PangoSpan(
-            self.duration,
-            size='medium',
-            weight='light',
-            fg_ansi='yellow',
-            foreground='orange',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                self.duration,
+                size='medium',
+                weight='light',
+                fg_ansi='yellow',
+                foreground='orange',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def item_id(self) -> str:
-        return PangoSpan(
-            self.key,
-            size='small',
-            foreground='grey',
-            fg_ansi='grey',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                self.key,
+                size='small',
+                foreground='grey',
+                fg_ansi='grey',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property
     def created_at_fmt(self) -> str:
-        return PangoSpan(
-            fmt.date(self.created_at),
-            size='medium',
-            weight='bold',
-            foreground='orange',
-            fg_ansi='yellow',
-            font_variant='all-small-caps',
-            markup=self.markup,
-            ansi=self.ansi,
+        return str(
+            PangoSpan(
+                fmt.date(self.created_at),
+                size='medium',
+                weight='bold',
+                foreground='orange',
+                fg_ansi='yellow',
+                font_variant='all-small-caps',
+                markup=self.markup,
+                ansi=self.ansi,
+            )
         )
 
     @property

@@ -1,11 +1,15 @@
 # app.py
 from __future__ import annotations
 
+import contextlib
 import functools
+import json
 import logging
 import typing
 import webbrowser
 from dataclasses import asdict
+from datetime import UTC
+from datetime import datetime
 from typing import Any
 from typing import TypeVar
 
@@ -16,6 +20,7 @@ from twitch._exceptions import ItemNotPlaylableError
 from twitch.constants import SEPARATOR
 from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
+from twitch.models.local import LocalFollowed
 from twitch.options import BROWSE_OPTIONS
 from twitch.options import STREAM_OPTIONS
 from twitch.options import BrowseAction
@@ -25,6 +30,7 @@ from twitch.options import MenuResult
 from twitch.options import StreamAction
 from twitch.options import format_option
 from twitch.player import play_video
+from twitch.store import Store
 
 if typing.TYPE_CHECKING:
     from collections.abc import Awaitable
@@ -60,10 +66,15 @@ class App:
         self.player = player
         self.markup = markup
         self.ansi = ansi
+        self.store = Store()
 
     async def show_streams_and_channels(self) -> MenuResult:
         items, mesg = await self.get_channels_and_streams()
         return await self.run(items, mesg)
+
+    async def show_streams_and_channels_back(self) -> MenuResult:
+        items, mesg = await self.get_channels_and_streams()
+        return await self.run(items, mesg, on_escape=MenuNavigation.BACK)
 
     async def show_streams(self) -> MenuResult:
         streams, mesg = await self.get_streams()
@@ -72,6 +83,10 @@ class App:
     async def show_channels(self) -> MenuResult:
         channels, mesg = await self.get_channels()
         return await self.run(channels, mesg, on_escape=MenuNavigation.BACK)
+
+    async def show_local_channels(self) -> MenuResult:
+        channels, mesg = await self.get_local_channels()
+        return await self.run(channels, mesg, on_escape=MenuNavigation.BACK)  # ty: ignore[invalid-argument-type]
 
     async def show_videos(self, item: TwitchItems) -> MenuResult:
         videos, mesg = await self.get_channel_videos(item=item)
@@ -160,7 +175,7 @@ class App:
         streams = list(data)
         if not streams:
             self.select(items={}, mesg='> No <streams> found')
-            return 1
+            return MenuNavigation.BACK
 
         items = {s.id: s for s in streams}
         mesg = f'> Showing ({len(items)}) <streams> from <{selected.name}> game'
@@ -173,7 +188,7 @@ class App:
         mesg = f'> Showing ({len(streams)}) top streams'
         return await self.run(items=streams, mesg=mesg, on_escape=MenuNavigation.BACK)
 
-    async def show_top_games(self) -> int:
+    async def show_top_games(self) -> MenuResult:
         log.info('processing top games')
 
         categories = await self.fetch.top_games_with_streams(
@@ -188,10 +203,9 @@ class App:
         mesg += f'({nchannels} streams and {fmt.number(nviewers)} viewers)'
 
         while True:
-            cat, keycode = self.select(items=categories, mesg=mesg)
-
+            cat, _ = self.select(items=categories, mesg=mesg)
             if cat is None:
-                return UserCancel(keycode)
+                return MenuNavigation.BACK
 
             mesg = f'> Showing ({len(cat.channels)}) streams from <{cat.name}> category'
 
@@ -199,15 +213,16 @@ class App:
             if result is MenuNavigation.BACK:
                 continue
 
-            return result
+            return MenuNavigation.BACK
 
-    async def show_detail(self, **kwargs) -> MenuResult:
+    async def show_info(self, **kwargs) -> MenuResult:
         item: TwitchContent | TwitchChannel = kwargs['item']
 
         if hasattr(item, 'title'):
             item.title = fmt.sanitize(item.title)  # ty: ignore[invalid-assignment, invalid-argument-type]
 
-        item_dict = asdict(item)
+        excluded_fields = {'markup', 'ansi', 'local', 'live', 'playable'}
+        item_dict = {key: value for key, value in asdict(item).items() if key not in excluded_fields}
         formatted_item = fmt.stringify(item_dict, sep=SEPARATOR)
         if hasattr(item, 'url'):
             formatted_item.insert(0, f'{"url":<18}{SEPARATOR}\t{item.url:<30}')
@@ -225,7 +240,10 @@ class App:
             clipboard.copy(selected)
 
     async def get_channels_and_streams(self) -> TwitchData:
-        data = await self.fetch.channels_and_streams(self.markup, self.ansi)
+        local = []
+        with contextlib.suppress(json.JSONDecodeError):
+            local = await self.store.load()
+        data = await self.fetch.channels_and_streams(local, self.markup, self.ansi)
         if self.fetch.online == 0:
             return data, f'> No streams online found from {len(data)} channels'
         return data, f'> Showing ({self.fetch.online}) streams from {len(data)} channels'
@@ -264,19 +282,32 @@ class App:
         d = dict(sorted(d.items(), key=lambda kv: kv[1].broadcaster_name.casefold()))
         return d, f'> Showing ({len(d)}) channels'
 
+    async def get_local_channels(self) -> tuple[Mapping[str, LocalFollowed], str]:
+        local = await self.store.load()
+        data = await self.fetch.local_channels(local, self.markup, self.ansi)
+
+        d = {s.broadcaster_name: s for s in data}
+        if len(d) == 0:
+            return d, '> No local channels found'
+        d = await self.fetch.update_local_followed(d)
+        return d, f'> Showing ({len(d)}) local channels'
+
     async def browse(self) -> int:
         options = {opt.action.value: opt for opt in BROWSE_OPTIONS}
+
         handlers: dict[BrowseAction, Callable[[], Awaitable[Any]]] = {
             BrowseAction.STREAMS: self.show_streams,
             BrowseAction.CHANNELS: self.show_channels,
-            BrowseAction.TOP_GAMES: self.show_top_games,
+            BrowseAction.CHANNELS_AND_STREAMS: self.show_streams_and_channels_back,
+            BrowseAction.LOCAL_CHANNELS: self.show_local_channels,
             BrowseAction.TOP_STREAMS: self.show_top_streams,
+            BrowseAction.TOP_GAMES: self.show_top_games,
             BrowseAction.QUERY_CHANNEL: self.show_by_channel_query,
             BrowseAction.QUERY_GAME: self.show_by_game_query,
         }
         preprocessor = functools.partial(
             format_option,
-            padding=18,
+            padding=20,
             markup=self.markup,
             ansi=self.ansi,
         )
@@ -284,7 +315,6 @@ class App:
         while True:
             opt, keycode = self.select(
                 items=options,
-                mesg='twitch browser menu',
                 preprocessor=preprocessor,
             )
 
@@ -367,9 +397,11 @@ class App:
         submenus = {
             StreamAction.CLIPS: self.show_clips,
             StreamAction.VIDEOS: self.show_videos,
-            StreamAction.DETAIL: self.show_detail,
+            StreamAction.INFO: self.show_info,
             StreamAction.OPEN: self.open_channel,
             StreamAction.CHAT: self.open_chat,
+            StreamAction.SAVE: self.local_save,
+            StreamAction.DEL: self.local_remove,
         }
         preprocessor = functools.partial(
             format_option,
@@ -379,7 +411,7 @@ class App:
 
         while True:
             opt, _ = self.select(
-                items=self.get_stream_options(item),
+                items=await self.get_actions_opts(item),
                 mesg=f'> item <{item.name}> actions',
                 preprocessor=preprocessor,
             )
@@ -398,6 +430,40 @@ class App:
                 if result is not MenuNavigation.BACK:
                     return result
 
-    def get_stream_options(self, item: TwitchItem) -> dict[str, MenuOption]:
-        hidden = set() if item.playable else {StreamAction.PLAY, StreamAction.CHAT}
+    async def get_actions_opts(self, item: TwitchItem) -> dict[str, MenuOption]:
+        ids = []
+        with contextlib.suppress(json.JSONDecodeError):
+            ids = [i['broadcaster_id'] for i in await self.store.load()]
+        is_local = item.user_id in ids
+
+        hidden = {StreamAction.DEL, StreamAction.SAVE, StreamAction.PRINT}
+
+        if is_local:
+            hidden.remove(StreamAction.DEL)
+        elif item.playable:
+            hidden.remove(StreamAction.SAVE)
+
+        if not item.playable:
+            hidden.update({StreamAction.PLAY, StreamAction.CHAT})
+
         return {opt.action.value: opt for opt in STREAM_OPTIONS if opt.action not in hidden}
+
+    async def local_save(self, item: TwitchItem) -> MenuResult:
+        c = await self.fetch.get_channel_info(item.user_id, self.markup, self.ansi)
+        if not c:
+            log.warning(f'local_save: channel info not found. id={item.user_id} name={item.name}')
+            return MenuNavigation.BACK
+
+        await self.store.add(
+            LocalFollowed(
+                broadcaster_id=c.broadcaster_id,
+                broadcaster_login=c.broadcaster_login,
+                broadcaster_name=c.broadcaster_name,
+                added_at=datetime.now(UTC).isoformat(timespec='seconds').replace('+00:00', 'Z'),
+            )
+        )
+        return MenuNavigation.BACK
+
+    async def local_remove(self, item: TwitchItem) -> MenuResult:
+        await self.store.remove(int(item.user_id))
+        return MenuNavigation.BACK

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from json import JSONDecodeError
+
 import httpx
 import tenacity
 from pyselector.key_manager import KeybindError
@@ -40,4 +42,5 @@ EXCEPTIONS = (
     KeybindError,
     InvalidConfigFileError,
     ChannelOfflineError,
+    JSONDecodeError,
 )

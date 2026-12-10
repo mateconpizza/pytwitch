@@ -6,7 +6,7 @@ import sys
 
 def main() -> int:
     if '-h' in sys.argv or '--help' in sys.argv:
-        from twitch.constants.help import HELP_TEXT
+        from twitch.constants import HELP_TEXT
 
         print(HELP_TEXT)  # noqa: T201
         return 0

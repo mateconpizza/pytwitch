@@ -30,7 +30,7 @@ from twitch.options import MenuOption
 from twitch.options import MenuResult
 from twitch.options import StreamAction
 from twitch.options import format_option
-from twitch.player import play_video
+from twitch.player import play_stream
 from twitch.store import Store
 
 if typing.TYPE_CHECKING:
@@ -61,12 +61,14 @@ class App:
         player: str,
         markup: bool,
         ansi: bool,
+        debug: bool = False,
     ):
         self.fetch = fetcher
         self.menu = menu
         self.player = player
         self.markup = markup
         self.ansi = ansi
+        self.debug = debug
         self.store = Store()
         self.cache = AsyncTTLCache()
 
@@ -405,7 +407,7 @@ class App:
         return item, keycode
 
     def play(self, url: str) -> MenuResult:
-        play_video(url, self.player)
+        play_stream(url, self.player)
         return MenuNavigation.BACK
 
     async def open_chat(self, item: FollowedStream) -> MenuResult:
@@ -449,6 +451,10 @@ class App:
             StreamAction.SAVE: self.local_save,
             StreamAction.DEL: self.local_remove,
         }
+
+        if self.debug:
+            submenus[StreamAction.PRINT] = self._print_item
+
         preprocessor = functools.partial(
             format_option,
             markup=self.markup,
@@ -483,6 +489,8 @@ class App:
         is_local = item.user_id in ids
 
         hidden = {StreamAction.DEL, StreamAction.SAVE, StreamAction.PRINT}
+        if self.debug:
+            hidden.remove(StreamAction.PRINT)
 
         if is_local:
             hidden.remove(StreamAction.DEL)
@@ -516,6 +524,10 @@ class App:
     async def local_remove(self, item: TwitchItem) -> MenuResult:
         await self.store.remove(int(item.user_id))
         self.cache.invalidate(('channels-and-streams', self.markup, self.ansi))
+        return MenuNavigation.BACK
+
+    async def _print_item(self, item: TwitchItem) -> MenuResult:
+        print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))  # noqa: T201
         return MenuNavigation.BACK
 
     def refresh(self) -> None:

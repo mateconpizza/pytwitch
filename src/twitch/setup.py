@@ -41,6 +41,7 @@ def args() -> argparse.Namespace:
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
+    parser.add_argument('--debug', action='store_true')
 
     args = parser.parse_args()
     if args.menu in ['fzf', 'dmenu']:
@@ -56,6 +57,7 @@ def menu(args: argparse.Namespace) -> MenuInterface:
         menu.select,
         prompt='Twitch> ',
         lines=15,
+        cycle=True,
         width='85%',
         height='60%' if args.menu == 'rofi' else '80%',
         markup=args.no_markup,
@@ -86,4 +88,5 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         player=args.player,
         markup=args.no_markup,
         ansi=args.no_ansi,
+        debug=args.debug,
     )

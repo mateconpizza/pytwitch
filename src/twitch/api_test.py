@@ -14,7 +14,10 @@ from twitch.api import TwitchApi
 
 # endpoint -> {query param: item field}
 FILTERS = {
-    'streams': {'game_id': 'game_id'},
+    'streams': {
+        'game_id': 'game_id',
+        'user_id': 'user_id',
+    },
     'videos': {'user_id': 'user_id'},
     'clips': {'broadcaster_id': 'broadcaster_id'},
     'games': {'id': 'id'},

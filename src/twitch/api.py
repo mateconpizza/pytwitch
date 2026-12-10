@@ -314,6 +314,30 @@ class Channels:
         response = await self.api.request_get(endpoint, params, max_items=max_followed_streams)
         return response['data']
 
+    async def streams_by_ids(self, broadcaster_ids: list[str]) -> list[dict[str, Any]]:
+        """
+        Gets live streams for the specified broadcasters.
+
+        Only broadcasters currently streaming are returned.
+
+        Returns:
+            A list of live stream objects.
+        """
+        if not broadcaster_ids:
+            return []
+
+        unique_ids = list(dict.fromkeys(broadcaster_ids))
+        log.debug('getting live streams for %d broadcasters', len(unique_ids))
+
+        endpoint = URL('streams')
+        data: list[dict[str, Any]] = []
+
+        for batch in _group_into_batches(unique_ids, MAX_ITEMS_PER_REQUEST):
+            response = await self.api.request_get(endpoint, {'user_id': batch})
+            data.extend(response['data'])
+
+        return data
+
     async def all(self) -> list[dict[str, Any]]:
         """
         Gets a list of broadcasters that the specified user follows.

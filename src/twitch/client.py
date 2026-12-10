@@ -15,8 +15,11 @@ from twitch.models.category import Game
 from twitch.models.channels import Channel
 from twitch.models.channels import ChannelInfo
 from twitch.models.channels import FollowedChannel
+from twitch.models.channels import FollowedChannelInfo
 from twitch.models.content import FollowedContentClip
 from twitch.models.content import FollowedContentVideo
+from twitch.models.local import LocalFollowed
+from twitch.models.local import LocalStreamFollowed
 from twitch.models.streams import FollowedStream
 
 if TYPE_CHECKING:
@@ -66,16 +69,23 @@ class Fetcher:
         return await self.api.close()
 
     @astimeit
-    async def channels_and_streams(self, markup: bool = False, ansi: bool = False) -> Mapping[str, Item]:
-        cdata, sdata = await asyncio.gather(
+    async def channels_and_streams(
+        self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
+    ) -> Mapping[str, Item]:
+        cdata, sdata, ldata = await asyncio.gather(
             self.api.channels.all(),
             self.api.channels.streams(),
+            self.local_channels(data, markup, ansi),
         )
 
-        c = {c['broadcaster_name']: ChannelInfo(**c, markup=markup, ansi=ansi) for c in cdata if 'type' not in c}
-        s = {s['user_name']: FollowedStream(**s, markup=markup, ansi=ansi) for s in sdata if 'type' in s}
-        self.online = len(s)
-        return merge_data(c, s)
+        channels = {c['broadcaster_name']: ChannelInfo(**c, markup=markup, ansi=ansi) for c in cdata if 'type' not in c}
+        streams = {s['user_name']: FollowedStream(**s, markup=markup, ansi=ansi) for s in sdata if 'type' in s}
+        local = {channel.name: channel for channel in ldata}
+        local_updated = await self.update_local_followed(local)
+
+        self.online = len(streams)
+        channels_and_locals = merge_data(channels, local_updated)
+        return merge_data(channels_and_locals, streams)
 
     @astimeit
     async def streams(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedStream]:
@@ -86,6 +96,12 @@ class Fetcher:
     async def channels(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedChannel]:
         data = await self.api.channels.all()
         return (FollowedChannel(**item, markup=markup, ansi=ansi) for item in data)
+
+    @astimeit
+    async def local_channels(
+        self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
+    ) -> Iterable[LocalFollowed]:
+        return (LocalFollowed(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
     async def videos(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentVideo]:
@@ -146,3 +162,49 @@ class Fetcher:
                 break
             task.append(create(self.api.content.get_streams_by_game_id(int(game.id), max_items=max_streams)))
         return await asyncio.gather(*task)
+
+    @astimeit
+    async def get_channel_info(
+        self, user_id: int, markup: bool = False, ansi: bool = False
+    ) -> FollowedChannelInfo | None:
+        data = await self.api.channels.get_info(user_id=user_id)
+        if len(data) == 0:
+            return None
+        return FollowedChannelInfo(**data[0], markup=markup, ansi=ansi)
+
+    @astimeit
+    async def update_local_followed(
+        self, items: Mapping[str, LocalFollowed]
+    ) -> Mapping[str, LocalFollowed | FollowedStream]:
+        if not items:
+            return {}
+
+        broadcaster_ids = list(dict.fromkeys(item.broadcaster_id for item in items.values()))
+
+        streams = await self.api.channels.streams_by_ids(broadcaster_ids)
+
+        live_streams = {stream['user_id']: stream for stream in streams if stream.get('type') == 'live'}
+
+        updated: dict[str, LocalFollowed | LocalStreamFollowed] = {}
+
+        for key, channel in items.items():
+            stream = live_streams.get(channel.broadcaster_id)
+
+            if stream is None:
+                updated[key] = channel
+                continue
+
+            updated[key] = LocalStreamFollowed(
+                **stream,
+                local=True,
+                markup=channel.markup,
+                ansi=channel.ansi,
+            )
+
+        return dict(
+            sorted(
+                updated.items(),
+                key=lambda item: item[1].live,
+                reverse=True,
+            )
+        )

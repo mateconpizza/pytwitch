@@ -34,6 +34,7 @@ class FollowedStream:
     markup: bool = True
     playable: bool = True
     ansi: bool = False
+    local: bool = False
 
     def __hash__(self):
         return hash((self.id, self.name))

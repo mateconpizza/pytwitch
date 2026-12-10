@@ -17,6 +17,7 @@ from twitch import clipboard
 from twitch import fmt
 from twitch._exceptions import ChannelOfflineError
 from twitch._exceptions import ItemNotPlaylableError
+from twitch.cache import AsyncTTLCache
 from twitch.constants import SEPARATOR
 from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
@@ -67,6 +68,7 @@ class App:
         self.markup = markup
         self.ansi = ansi
         self.store = Store()
+        self.cache = AsyncTTLCache()
 
     async def show_streams_and_channels(self) -> MenuResult:
         items, mesg = await self.get_channels_and_streams()
@@ -183,7 +185,12 @@ class App:
         return await self.run(items=items, mesg=mesg, on_escape=MenuNavigation.BACK)
 
     async def show_top_streams(self) -> MenuResult:
-        data = await self.fetch.top_streams(self.markup, self.ansi)
+        data = await self.cache.get_or_set(
+            key=('top-streams', self.markup, self.ansi),
+            loader=lambda: self.fetch.top_streams(self.markup, self.ansi),
+            ttl=30,
+        )
+
         streams = {s.name: s for s in data}
         mesg = f'> Showing ({len(streams)}) top streams'
         return await self.run(items=streams, mesg=mesg, on_escape=MenuNavigation.BACK)
@@ -191,9 +198,13 @@ class App:
     async def show_top_games(self) -> MenuResult:
         log.info('processing top games')
 
-        categories = await self.fetch.top_games_with_streams(
-            self.markup,
-            self.ansi,
+        categories = await self.cache.get_or_set(
+            key=('top-games', self.markup, self.ansi),
+            loader=lambda: self.fetch.top_games_with_streams(
+                self.markup,
+                self.ansi,
+            ),
+            ttl=300,
         )
 
         nviewers = sum(c.total_viewers() for c in categories.values())
@@ -240,6 +251,13 @@ class App:
             clipboard.copy(selected)
 
     async def get_channels_and_streams(self) -> TwitchData:
+        return await self.cache.get_or_set(
+            key=('channels-and-streams', self.markup, self.ansi),
+            loader=self._fetch_channels_and_streams,
+            ttl=30,
+        )
+
+    async def _fetch_channels_and_streams(self) -> TwitchData:
         local = []
         with contextlib.suppress(json.JSONDecodeError):
             local = await self.store.load()
@@ -249,6 +267,13 @@ class App:
         return data, f'> Showing ({self.fetch.online}) streams from {len(data)} channels'
 
     async def get_channel_clips(self, item: TwitchChannel) -> TwitchData:
+        return await self.cache.get_or_set(
+            key=('channel-clips', item.user_id),
+            loader=lambda: self._fetch_channel_clips(item),
+            ttl=300,
+        )
+
+    async def _fetch_channel_clips(self, item: TwitchChannel) -> TwitchData:
         log.info("processing user='%s' clips", item.name)
         clips = sorted(
             await self.fetch.clips(item.user_id, self.markup, self.ansi),
@@ -260,13 +285,27 @@ class App:
             return data, f'> No clips found from <{item.name}> channel'
         return data, f'> Showing ({len(data)}) clips from <{item.name}> channel'
 
-    async def get_channel_videos(self, item: TwitchItems) -> TwitchData:
+    async def get_channel_videos(self, item: TwitchItems) -> tuple[TwitchItems, str]:
+        return await self.cache.get_or_set(
+            key=('channel-videos', item.user_id),  # ty: ignore[missing-attribute]
+            loader=lambda: self._fetch_channel_videos(item),
+            ttl=300,
+        )
+
+    async def _fetch_channel_videos(self, item: TwitchItems) -> TwitchData:
         data = {v.key: v for v in await self.fetch.videos(item.user_id, self.markup, self.ansi)}  # ty: ignore[missing-attribute]
         if len(data) == 0:
             return data, f'> No videos found from <{item.name}> channel'  # ty: ignore[missing-attribute]
         return data, f'> Showing ({len(data)}) videos from <{item.name}> channel'  # ty: ignore[missing-attribute]
 
-    async def get_streams(self) -> TwitchData:
+    async def get_streams(self) -> tuple[TwitchItems, str]:
+        return await self.cache.get_or_set(
+            key='followed-streams',
+            loader=self._fetch_streams,
+            ttl=30,
+        )
+
+    async def _fetch_streams(self) -> TwitchData:
         streams = await self.fetch.streams(markup=self.markup, ansi=self.ansi)
         d = {s.user_name: s for s in streams}
         if len(d) == 0:
@@ -274,7 +313,14 @@ class App:
         d = dict(sorted(d.items(), key=lambda kv: kv[1].user_name.casefold()))
         return d, f'> Showing ({len(d)}) streams'
 
-    async def get_channels(self) -> TwitchData:
+    async def get_channels(self) -> tuple[TwitchItems, str]:
+        return await self.cache.get_or_set(
+            key='followed-channels',
+            loader=self._fetch_channels,
+            ttl=300,
+        )
+
+    async def _fetch_channels(self) -> TwitchData:
         channels = await self.fetch.channels(markup=self.markup, ansi=self.ansi)
         d = {c.broadcaster_name: c for c in channels}
         if len(d) == 0:
@@ -462,8 +508,15 @@ class App:
                 added_at=datetime.now(UTC).isoformat(timespec='seconds').replace('+00:00', 'Z'),
             )
         )
+
+        self.cache.invalidate(('channels-and-streams', self.markup, self.ansi))
+
         return MenuNavigation.BACK
 
     async def local_remove(self, item: TwitchItem) -> MenuResult:
         await self.store.remove(int(item.user_id))
+        self.cache.invalidate(('channels-and-streams', self.markup, self.ansi))
         return MenuNavigation.BACK
+
+    def refresh(self) -> None:
+        self.cache.clear()

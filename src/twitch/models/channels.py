@@ -37,6 +37,10 @@ class FollowedChannelInfo:
         return self.broadcaster_name
 
     @property
+    def local(self) -> bool:
+        return False
+
+    @property
     def user_id(self) -> str:
         return self.broadcaster_id
 
@@ -102,6 +106,10 @@ class FollowedChannel:
         return self.broadcaster_id
 
     @property
+    def local(self) -> bool:
+        return False
+
+    @property
     def name(self) -> str:
         return self.__str__()
 
@@ -151,6 +159,10 @@ class Channel:
     @property
     def user_id(self) -> str:
         return self.id
+
+    @property
+    def local(self) -> bool:
+        return False
 
     @property
     def name(self) -> str:
@@ -279,6 +291,10 @@ class ChannelInfo:
     @property
     def name(self) -> str:
         return self.broadcaster_name
+
+    @property
+    def local(self) -> bool:
+        return False
 
     @property
     def icon_off(self) -> PangoSpan:

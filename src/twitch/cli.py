@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import TYPE_CHECKING
 
 import twitch._exceptions as exc
 from twitch import logger
 from twitch import setup
 
+if TYPE_CHECKING:
+    import argparse
 
-async def amain(args, menu) -> int:
+    from pyselector.interfaces import MenuInterface
+
+
+async def amain(args: argparse.Namespace, menu: MenuInterface) -> int:
     twitch = await setup.app(menu, args)
 
     if args.test:

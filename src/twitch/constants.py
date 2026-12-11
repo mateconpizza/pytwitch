@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import NewType
 
 from twitch.__about__ import __appname__
-from twitch.player import PLAYERS_TEXT
 
 # paths
 XDG_DATA_HOME = os.getenv('XDG_DATA_HOME', '~/.local/share')
@@ -34,16 +33,22 @@ SEPARATOR = f' {MIDDLE_DOT} '
 
 # cli help
 HELP_TEXT = f"""\
-Simple tool menu for watching streams, videos from Twitch.
+Simple tool menu for watching streams and videos from Twitch.
 
 arguments:
   -m, --menu          select menu [rofi|dmenu|fzf] (default: rofi)
   -e, --env           path to env file
-  -b, --browse        open twitch browser menu
-  -p, --player        select video player [{PLAYERS_TEXT}] (default: mpv)
+  -b, --browse        open Twitch browser menu
+  -a, --args ARGS     additional arguments passed to mpv
   -v, --verbose       increase verbosity (-v, -vv, or -vvv)
   -h, --help          show this help
 
 options:
-  --no-markup         disable pango markup (rofi)
-  --no-ansi           disable ANSI color codes (fzf)"""
+  --no-markup         disable Pango markup (rofi)
+  --no-ansi           disable ANSI color codes (fzf)
+
+examples:
+  {__appname__} --browse
+  {__appname__} --menu fzf --browse
+  {__appname__} --args='--fullscreen'
+  {__appname__} --args='--fullscreen --volume=70'"""

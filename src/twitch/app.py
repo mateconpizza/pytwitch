@@ -30,6 +30,7 @@ from twitch.options import MenuOption
 from twitch.options import MenuResult
 from twitch.options import StreamAction
 from twitch.options import format_option
+from twitch.player import Player
 from twitch.player import play_stream
 from twitch.store import Store
 
@@ -58,14 +59,14 @@ class App:
         self,
         fetcher: Fetcher,
         menu: MenuInterface,
-        player: str,
+        player_args: str,
         markup: bool,
         ansi: bool,
         debug: bool = False,
     ):
         self.fetch = fetcher
         self.menu = menu
-        self.player = player
+        self.player_args = player_args
         self.markup = markup
         self.ansi = ansi
         self.debug = debug
@@ -128,7 +129,7 @@ class App:
 
         if not query:
             log.warning('query search cancelled by user')
-            return 1
+            return MenuNavigation.BACK
 
         data = await self.fetch.channels_by_query(
             query,
@@ -147,28 +148,29 @@ class App:
         )
 
     async def show_by_game_query(self) -> MenuResult:
-        game = self.take_input(mesg='Search <games> or <categories>', prompt='TwitchGameSearch> ')
-        if not game:
+        query = self.take_input(mesg='Search <games> or <categories>', prompt='TwitchGameSearch> ')
+        if not query:
             log.warning('query search cancelled by user')
-            return ActionAborted(1)
+            return MenuNavigation.BACK
 
         data = await self.fetch.games_by_query(
-            game,
+            query,
             self.markup,
             self.ansi,
         )
 
         data = list(data)
         if len(data) == 0:
-            log.debug(f'no items found query={game}')
-            return ActionAborted(1)
+            self.select(items={}, mesg=f'> No <games> or <categories> found with {query=}')
+            log.debug(f'no items found query={query}')
+            return MenuNavigation.BACK
 
         selected = next(iter(data))
         if len(data) > 1:
             games = {g.id: g for g in data}
             selected, _ = self.select(games, mesg=f'> Showing ({len(games)}) <games> or <categories>')
             if not selected:
-                return ActionAborted(130)
+                return MenuNavigation.BACK
 
         data = await self.fetch.streams_by_game_id(
             selected.id,
@@ -407,7 +409,7 @@ class App:
         return item, keycode
 
     def play(self, url: str) -> MenuResult:
-        play_stream(url, self.player)
+        play_stream(url, Player.MPV, extra_args=self.player_args)
         return MenuNavigation.BACK
 
     async def open_chat(self, item: FollowedStream) -> MenuResult:

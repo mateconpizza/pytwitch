@@ -5,24 +5,21 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
-from typing import Any
+from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-import sh
+
+TWITCH_HOSTS = frozenset({'twitch.tv', 'www.twitch.tv'})
 
 
 class Player(StrEnum):
     MPV = 'mpv'
-    VLC = 'vlc'
-    SMPLAYER = 'smplayer'
-    DRAGON = 'dragon'
-    MPLAYER = 'mplayer'
-    FFPLAY = 'ffplay'
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,14 +29,7 @@ class PlayerSpec:
 
 
 # Player detection priority.
-PLAYER_SPECS = (
-    PlayerSpec(Player.MPV, 'mpv'),
-    PlayerSpec(Player.VLC, 'vlc'),
-    PlayerSpec(Player.SMPLAYER, 'smplayer'),
-    PlayerSpec(Player.MPLAYER, 'mplayer'),
-    PlayerSpec(Player.DRAGON, 'dragon'),
-    PlayerSpec(Player.FFPLAY, 'ffplay'),
-)
+PLAYER_SPECS = (PlayerSpec(Player.MPV, 'mpv'),)
 
 
 class PlayerNotFoundError(RuntimeError):
@@ -81,20 +71,17 @@ def resolve_player(player: Player | str | None = None) -> PlayerSpec:
     raise PlayerNotFoundError(err)
 
 
-def play_video(url: str, player: Player | str | None = None, *, extra_args: Sequence[str] = ()) -> Any:
-    """Play a video URL in the background.
-
-    Args:
-        url: Video or stream URL.
-        player: Preferred player; automatically detected when omitted.
-        extra_args: Additional arguments passed to the selected player.
-
-    Returns:
-        The background RunningCommand instance from sh.
+def play_stream(
+    url: str,
+    player: Player | str | None = None,
+    *,
+    extra_args: Sequence[str] = (),
+) -> subprocess.Popen[bytes]:
+    """Play a Twitch URL in the background.
 
     Raises:
-        ValueError: If the URL is empty or the player is unsupported.
-        PlayerNotFoundError: If no suitable player is installed.
+        ValueError: If the URL is not a Twitch URL.
+        PlayerNotFoundError: If a required executable is missing.
     """
     if not url or not url.strip():
         err = 'video URL cannot be empty'
@@ -104,6 +91,11 @@ def play_video(url: str, player: Player | str | None = None, *, extra_args: Sequ
         err = 'extra_args must be a sequence of arguments, not a string'
         raise TypeError(err)
 
+    parts = urlsplit(url)
+    if parts.scheme != 'https' or parts.hostname not in TWITCH_HOSTS or not parts.path.strip('/'):
+        msg = f'not a Twitch URL: {url!r}'
+        raise ValueError(msg)
+
     spec = resolve_player(player)
     executable = shutil.which(spec.executable)
 
@@ -111,5 +103,10 @@ def play_video(url: str, player: Player | str | None = None, *, extra_args: Sequ
         err = f'{spec.executable!r} is not available'
         raise PlayerNotFoundError(err)
 
-    command = sh.Command(executable)
-    return command(*extra_args, url)
+    return subprocess.Popen(
+        [executable, *extra_args, url],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )

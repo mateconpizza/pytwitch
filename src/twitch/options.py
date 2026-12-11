@@ -87,7 +87,7 @@ BROWSE_OPTIONS = (
     MenuOption(BrowseAction.TOP_STREAMS, 'Top Streams', 'show popular live streams'),
     MenuOption(BrowseAction.TOP_GAMES, 'Top Games', 'show popular games'),
     MenuOption(BrowseAction.QUERY_CHANNEL, 'Search Channel', 'find channels by name'),
-    MenuOption(BrowseAction.QUERY_GAME, 'Search Category', 'find games and categories'),
+    MenuOption(BrowseAction.QUERY_GAME, 'Search Game', 'find games and categories'),
 )
 
 

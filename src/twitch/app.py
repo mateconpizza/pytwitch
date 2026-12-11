@@ -195,51 +195,55 @@ class App:
             log.warning('query search cancelled by user')
             return MenuNavigation.BACK
 
-        data = await self.fetch.games_by_query(
-            query,
-            self.markup,
-            self.ansi,
-        )
+        data = await self.fetch.games_by_query(query, self.markup, self.ansi)
+        games = {g.id: g for g in data}
 
-        data = list(data)
-        if len(data) == 0:
+        if not games:
             self.select(items={}, mesg=f'> No <games> or <categories> found with {query=}')
-            log.debug(f'no items found query={query}')
+            log.debug('no games found for query=%r', query)
             return MenuNavigation.BACK
 
-        games = {g.id: g for g in data}
         menu_games = self.append_dev_opt(games)
+        mesg = f'> Showing ({len(games)}) <games> or <categories>'
 
-        selected = next(iter(menu_games.values()))
-
-        if len(menu_games) > 1:
-            selected, _ = self.select(
-                menu_games,
-                mesg=f'> Showing ({len(games)}) <games> or <categories>',
-            )
-
+        while True:
+            selected, _ = self.select(items=menu_games, mesg=mesg)
             if selected is None:
                 return MenuNavigation.BACK
 
-        if isinstance(selected, DevOption):
-            Dev.run(selected.action, games)
-            return MenuNavigation.BACK
+            if isinstance(selected, DevOption):
+                Dev.run(selected.action, games)
+                continue
 
-        data = await self.fetch.streams_by_game_id(
-            selected.id,
-            self.markup,
-            self.ansi,
-        )
+            game_id = selected.id
+            data = await self.cache.get_or_set(
+                key=('streams-by-game-id', selected.id),
+                loader=lambda game_id=game_id: self.fetch.streams_by_game_id(
+                    game_id,
+                    self.markup,
+                    self.ansi,
+                ),
+                ttl=30,
+            )
 
-        streams = list(data)
-        if not streams:
-            self.select(items={}, mesg='> No <streams> found')
-            return MenuNavigation.BACK
+            streams = list(data)
+            if not streams:
+                self.select(items={}, mesg=f'> No <streams> found for <{selected.name}>')
+                continue
 
-        items = {s.id: s for s in streams}
-        mesg = f'> Showing ({len(items)}) <streams> from <{selected.name}> game'
+            items = {s.id: s for s in streams}
+            mesg = f'> Showing ({len(items)}) <streams> from <{selected.name}> game'
 
-        return await self.run(items=items, mesg=mesg, on_escape=MenuNavigation.BACK)
+            result = await self.run(
+                items=items,
+                mesg=mesg,
+                on_escape=MenuNavigation.BACK,
+            )
+
+            if result is MenuNavigation.BACK:
+                continue
+
+            return result
 
     async def show_top_streams(self) -> MenuResult:
         data = await self.cache.get_or_set(

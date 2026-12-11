@@ -128,12 +128,10 @@ class Fetcher:
     @astimeit
     @spinner('Fetching streams...')
     @fake_delay(2.0)
-    async def streams_by_game_id(
-        self, game_id: str, markup: bool = False, ansi: bool = False
-    ) -> Iterable[FollowedStream]:
+    async def streams_by_game_id(self, game_id: str, markup: bool = False, ansi: bool = False) -> list[FollowedStream]:
         logger.debug('getting streams by game_id: %s', game_id)
         data = await self.api.content.get_streams_by_game_id(int(game_id))
-        return (FollowedStream(**item, markup=markup, ansi=ansi) for item in data)
+        return [FollowedStream(**item, markup=markup, ansi=ansi) for item in data]
 
     @astimeit
     @spinner('Fetching games by query...')

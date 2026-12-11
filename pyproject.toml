@@ -14,11 +14,9 @@ dynamic = ["version"]
 dependencies = [
   "httpx==0.23.3",
   "python-dotenv",
-  "sh>=2.2.2",
   "pydantic==2.7.4",
   "tenacity==8.4.2",
-  "PyYAML==6.0.1",
-  "pyselector>=0.0.42",
+  "pyselector>=0.0.45",
 ]
 
 [project.scripts]
@@ -30,7 +28,6 @@ dev = [
   "pytest",
   "ruff",
   "ty",
-  "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.hatch.version]

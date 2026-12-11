@@ -5,6 +5,7 @@ import argparse
 import functools
 import logging
 import os
+import shlex
 from typing import TYPE_CHECKING
 from typing import Any
 
@@ -16,8 +17,6 @@ from twitch.api_test import APITest
 from twitch.app import App
 from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
-from twitch.player import PLAYERS
-from twitch.player import Player
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -36,7 +35,14 @@ def args() -> argparse.Namespace:
     # options
     parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
     parser.add_argument('-e', '--env', type=str)
-    parser.add_argument('-p', '--player', choices=PLAYERS, default=Player.MPV.value, metavar='PLAYER')
+    parser.add_argument(
+        '-a',
+        '--args',
+        type=shlex.split,
+        default=(),
+        metavar='ARGS',
+        help='additional arguments passed to the selected player',
+    )
     parser.add_argument('-b', '--browse', action='store_true')
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
@@ -52,17 +58,24 @@ def args() -> argparse.Namespace:
 
 
 def menu(args: argparse.Namespace) -> MenuInterface:
+    w, h = '85%', '60%' if args.menu == 'rofi' else '80%'
+
     menu = Menu.get(args.menu)
     menu.select = functools.partial(  # ty: ignore[invalid-assignment]
         menu.select,
         prompt='Twitch> ',
         lines=15,
         cycle=True,
-        width='85%',
-        height='60%' if args.menu == 'rofi' else '80%',
+        width=w,
+        height=h,
         markup=args.no_markup,
         ansi=args.no_ansi,
         location='center',
+    )
+    menu.input = functools.partial(  # ty: ignore[invalid-assignment]
+        menu.input,
+        width=w,
+        height=h,
     )
     return menu
 
@@ -85,7 +98,7 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
     return App(
         fetcher=fetcher,
         menu=menu,
-        player=args.player,
+        player_args=args.args,
         markup=args.no_markup,
         ansi=args.no_ansi,
         debug=args.debug,

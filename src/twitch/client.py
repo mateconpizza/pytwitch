@@ -126,6 +126,8 @@ class Fetcher:
         return (FollowedContentClip(**clip, markup=markup, ansi=ansi) for clip in data)
 
     @astimeit
+    @spinner('Fetching streams...')
+    @fake_delay(2.0)
     async def streams_by_game_id(
         self, game_id: str, markup: bool = False, ansi: bool = False
     ) -> Iterable[FollowedStream]:

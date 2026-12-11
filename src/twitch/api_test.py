@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 import httpx
 
 from twitch.api import Credentials
 from twitch.api import TwitchApi
+from twitch.constants import FIXTURES
 
 # endpoint -> {query param: item field}
 FILTERS = {
@@ -24,13 +26,16 @@ FILTERS = {
     'channels': {'broadcaster_id': 'broadcaster_id'},
 }
 
+log = logging.getLogger(__name__)
+
 
 class APITest(TwitchApi):
-    def __init__(self, credentials: Credentials, fixtures: Path | str = 'fixtures') -> None:
+    def __init__(self, credentials: Credentials, fixtures: Path | str = FIXTURES) -> None:
         super().__init__(credentials)
         self.fixtures = Path(fixtures)
 
     async def load_client(self) -> None:
+        log.debug('loading API fixtures from %s', self.fixtures)
         self.client = httpx.AsyncClient(
             headers=self._get_request_headers(),
             transport=httpx.MockTransport(self._handle),
@@ -38,9 +43,12 @@ class APITest(TwitchApi):
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         endpoint = request.url.path.removeprefix(self.base_url.path).strip('/')
-        # 'streams/followed' -> fixtures/streams_followed.json
         path = self.fixtures / f'{endpoint.replace("/", "_")}.json'
+
+        log.debug('fixture request: %s %s', request.method, endpoint)
+
         if not path.is_file():
+            log.warning('fixture not found: %s', path)
             return httpx.Response(404, json={'message': f'missing fixture: {path}'})
 
         items = json.loads(path.read_text(encoding='utf-8'))
@@ -56,4 +64,7 @@ class APITest(TwitchApi):
         end = start + int(query.get('first', 20))
         pagination = {'cursor': str(end)} if end < len(items) else {}
 
-        return httpx.Response(200, json={'data': items[start:end], 'pagination': pagination})
+        page = items[start:end]
+        log.debug('fixture %s: returned %d/%d items', path.name, len(page), len(items))
+
+        return httpx.Response(200, json={'data': page, 'pagination': pagination})

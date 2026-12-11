@@ -1,14 +1,28 @@
-# options.py
+# twitch/options.py
 
 from __future__ import annotations
 
+import secrets
+import string
 from dataclasses import dataclass
+from datetime import UTC
+from datetime import datetime
 from enum import Enum
 from enum import StrEnum
 from enum import auto
+from pathlib import Path
+from typing import TYPE_CHECKING
+from typing import Any
 
 from pyselector.colors import Color
 from pyselector.markup import PangoSpan
+
+from twitch import models
+from twitch.constants import FIXTURES
+from twitch.constants import LIVE_ICON
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class MenuNavigation(Enum):
@@ -96,3 +110,91 @@ def format_option(option: MenuOption, *, padding: int = 8, markup: bool = False,
     )
 
     return f'  {label}  {description}'
+
+
+class DevAction(StrEnum):
+    SAVE_JSON = 'save-as-json'
+    SAVE_JSON_DATE = 'save-as-json-with-date'
+    PRINT_JSON = 'print-as-json'
+
+
+@dataclass(frozen=True, slots=True)
+class DevOption:
+    action: DevAction
+    markup: bool
+    ansi: bool
+
+    def __str__(self) -> str:
+        d = PangoSpan(
+            'dev',
+            foreground=Color.yellow(),
+            fg_ansi='yellow',
+            weight='bold',
+            size='large',
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        a = PangoSpan(
+            self.action,
+            foreground=Color.dark_cyan(),
+            fg_ansi='dark_cyan',
+            weight='bold',
+            size='large',
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        icon = PangoSpan(
+            LIVE_ICON,
+            foreground='orange',
+            fg_ansi='yellow',
+            size='large',
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        return f'{d} {icon} {a}'
+
+
+def random_string(length: int) -> str:
+    chars = string.ascii_letters + string.digits
+    return ''.join(secrets.choice(chars) for _ in range(length))
+
+
+def ensure_json(path: Path) -> Path:
+    return path if path.suffix.lower() == '.json' else path.with_suffix('.json')
+
+
+class Dev(dict[str, DevOption]):
+    """Dev entries that can be merged into any menu's items."""
+
+    def __init__(self, markup: bool, ansi: bool) -> None:
+        super().__init__({f'dev:{a}': DevOption(a, markup, ansi) for a in DevAction})
+
+    @staticmethod
+    def run(action: DevAction, items: Mapping[str, Any]) -> None:
+        text = models.to_json(items, exclude=DevOption)
+        match action:
+            case DevAction.SAVE_JSON:
+                name = ask_filename()
+                filename = FIXTURES / name
+                filename = ensure_json(filename)
+
+                filename.parent.mkdir(parents=True, exist_ok=True)
+                filename.write_text(text, encoding='utf-8')
+                print('saved at:', filename)  # noqa: T201
+            case DevAction.SAVE_JSON_DATE:
+                name = ask_filename()
+                filename = FIXTURES / f'{datetime.now(UTC):%Y-%m-%d}_{name}_{random_string(8)}.json'
+
+                filename.parent.mkdir(parents=True, exist_ok=True)
+                filename.write_text(text, encoding='utf-8')
+                print('saved at:', filename)  # noqa: T201
+            case DevAction.PRINT_JSON:
+                print(text)  # noqa: T201
+
+
+def ask_filename() -> Path:
+    filename = input('filename (no ext): ').strip()
+    if not filename:
+        err = 'filename cannot be empty'
+        raise ValueError(err)
+    return Path(filename.replace(' ', '-'))

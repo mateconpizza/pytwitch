@@ -47,7 +47,7 @@ def args() -> argparse.Namespace:
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
-    parser.add_argument('--debug', action='store_true')
+    parser.add_argument('--dev', action='store_true')
 
     args = parser.parse_args()
     if args.menu in ['fzf', 'dmenu']:
@@ -101,5 +101,5 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         player_args=args.args,
         markup=args.no_markup,
         ansi=args.no_ansi,
-        debug=args.debug,
+        dev=args.dev,
     )

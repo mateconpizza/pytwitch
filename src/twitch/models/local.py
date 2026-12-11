@@ -10,11 +10,10 @@ from pyselector.colors import Color
 from pyselector.markup import PangoSpan
 
 from twitch.constants import LIVE_ICON
+from twitch.models import EXCLUDED_FIELDS
 from twitch.models.streams import FollowedStream
 
 logger = logging.getLogger(__name__)
-
-EXCLUDED_FIELDS = {'ansi', 'live', 'local', 'markup', 'playable'}
 
 
 @dataclass

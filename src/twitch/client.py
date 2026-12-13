@@ -72,7 +72,7 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching streams and channels...')
-    @fake_delay(2.5)
+    @fake_delay(1.0)
     async def channels_and_streams(
         self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
     ) -> Mapping[str, Item]:
@@ -93,14 +93,14 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching streams...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def streams(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedStream]:
         data = await self.api.channels.streams()
         return (FollowedStream(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
     @spinner('Fetching channels...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def channels(self, markup: bool = False, ansi: bool = False) -> Iterable[FollowedChannel]:
         data = await self.api.channels.all()
         return (FollowedChannel(**item, markup=markup, ansi=ansi) for item in data)
@@ -113,21 +113,21 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching videos...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def videos(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentVideo]:
         data = await self.api.content.get_videos(user_id=int(user_id))
         return (FollowedContentVideo(**video, markup=markup, ansi=ansi) for video in data)
 
     @astimeit
     @spinner('Fetching clips...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def clips(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentClip]:
         data = await self.api.content.get_clips(user_id=int(user_id))
         return (FollowedContentClip(**clip, markup=markup, ansi=ansi) for clip in data)
 
     @astimeit
     @spinner('Fetching streams...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def streams_by_game_id(self, game_id: str, markup: bool = False, ansi: bool = False) -> list[FollowedStream]:
         logger.debug('getting streams by game_id: %s', game_id)
         data = await self.api.content.get_streams_by_game_id(int(game_id))
@@ -135,7 +135,7 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching games by query...')
-    @fake_delay(2.0)
+    @fake_delay(0.7)
     async def games_by_query(self, query: str, markup: bool = False, ansi: bool = False) -> Iterable[Game]:
         data = await self.api.content.search_categories(query)
         return (Game(**item, markup=markup, ansi=ansi) for item in data)

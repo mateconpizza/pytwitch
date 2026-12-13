@@ -10,7 +10,7 @@ keywords = ["cli", "dmenu", "rofi", "twitch", "utility"]
 license = { file = "LICENSE.txt" }
 authors = [{ name = "mateconpizza", email = "81921095+mateconpizza@users.noreply.github.com" }]
 requires-python = ">=3.11"
-dynamic = ["version"]
+version = "0.0.19"
 dependencies = [
   "httpx==0.23.3",
   "python-dotenv",

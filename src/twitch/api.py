@@ -55,6 +55,18 @@ class API:
     async def load_client(self) -> None:
         self.client = httpx.AsyncClient(headers=self._get_request_headers())
 
+    async def validate_token(self) -> dict:
+        url = 'https://id.twitch.tv/oauth2/validate'
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(
+                url,
+                headers={
+                    'Authorization': f'Bearer {self.credentials.access_token}',
+                },
+            )
+            response.raise_for_status()
+        return response.json()
+
     def _get_request_headers(self) -> HeaderTypes:
         return {
             'Client-ID': self.credentials.client_id,

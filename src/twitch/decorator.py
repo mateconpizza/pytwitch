@@ -115,3 +115,18 @@ def fake_delay(interval: float = 1.0) -> Callable[[Callable[P, Awaitable[R]]], C
         return wrapper
 
     return decorator
+
+
+def fake_delay_with_message(
+    interval: float = 1.0, message: str = 'Loading...'
+) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Coroutine[Any, Any, R]]]:
+    def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Coroutine[Any, Any, R]]:
+        @wraps(func)
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            if os.getenv('TWITCH_FAKE'):
+                await spinner(message)(asyncio.sleep)(interval)
+            return await func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator

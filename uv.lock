@@ -449,6 +449,7 @@ wheels = [
 
 [[package]]
 name = "pytwitch"
+version = "0.0.19"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

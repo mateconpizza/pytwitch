@@ -112,13 +112,13 @@ BROWSE_OPTIONS = (
 
 
 ACCOUNT_OPTIONS = (
-    MenuOption(AccountAction.CONNECT, 'Connect ', 'authorize your Twitch account'),
-    MenuOption(AccountAction.DISCONNECT, 'Disconnect ', 'remove your saved account authorization'),
     MenuOption(
         AccountAction.SHOW,
         'Information',
         'view connected account and authorization details',
     ),
+    MenuOption(AccountAction.CONNECT, 'Connect ', 'authorize your Twitch account'),
+    MenuOption(AccountAction.DISCONNECT, 'Disconnect ', 'remove your saved account authorization'),
     MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu'),
 )
 

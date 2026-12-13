@@ -27,6 +27,10 @@ class InvalidConfigFileError(Exception):
     pass
 
 
+class AuthError(Exception):
+    pass
+
+
 CONNECTION_EXCEPTION = (
     httpx.ConnectError,
     httpx.HTTPStatusError,
@@ -43,4 +47,5 @@ EXCEPTIONS = (
     InvalidConfigFileError,
     ChannelOfflineError,
     JSONDecodeError,
+    AuthError,
 )

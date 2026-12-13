@@ -29,7 +29,7 @@ async def amain(args: argparse.Namespace, menu: MenuInterface) -> int:
         return await setup.test(t=twitch)
     if args.browse:
         return await twitch.browse()
-    return await twitch.show_streams_and_channels()  # ty: ignore[invalid-explicit-return]
+    return await twitch.views.show_streams_and_channels()
 
 
 def run() -> int:

@@ -37,13 +37,13 @@ https://github.com/mateconpizza/PyTwitch/assets/81921095/e8f07a06-d9dd-47e0-a6d4
 With [`uv`](https://docs.astral.sh/uv) _(recommended)_:
 
 ```bash
-uv tool install pytwitch
+uv tool install pytwitch-cli
 ```
 
 Or with [`pipx`](https://pipx.pypa.io/):
 
 ```bash
-pipx install pytwitch
+pipx install pytwitch-cli
 ```
 
 #### From source

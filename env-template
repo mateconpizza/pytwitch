@@ -1,5 +1,0 @@
-# Twitch credentials
-# Rename file to .env
-TWITCH_CLIENT_ID=xxxxx
-TWITCH_ACCESS_TOKEN=xxx
-TWITCH_USER_ID=00000

@@ -3,7 +3,7 @@ build-backend = "hatchling.build"
 requires = ["hatchling"]
 
 [project]
-name = "pytwitch"
+name = "pytwitch-cli"
 description = "Simple menu tool for launching Twitch streams."
 readme = "README.md"
 keywords = ["cli", "dmenu", "rofi", "twitch", "utility"]
@@ -14,7 +14,7 @@ version = "0.0.20"
 dependencies = [
   "httpx==0.23.3",
   "python-dotenv",
-  "pydantic==2.7.4",
+  "pydantic>=2.8,<3",
   "tenacity==8.4.2",
   "pyselector>=0.0.47",
 ]
@@ -29,9 +29,6 @@ dev = [
   "ruff",
   "ty",
 ]
-
-[tool.hatch.version]
-path = "src/twitch/__about__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/twitch"]
@@ -152,3 +149,13 @@ required-imports = ["from __future__ import annotations"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/.github",
+  "/.gitignore",
+  "/.pre-commit-config.yaml",
+  "/.python-version",
+  "/uv.lock",
+  "/tests",
+]

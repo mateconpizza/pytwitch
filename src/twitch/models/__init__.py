@@ -10,7 +10,7 @@ from typing import Any
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-EXCLUDED_FIELDS = {'markup', 'ansi', 'local', 'live', 'playable'}
+EXCLUDED_FIELDS = frozenset({'markup', 'ansi', 'local', 'live', 'playable'})
 
 
 def to_json(items: Mapping[str, Any], *, exclude: type | tuple[type, ...] | None = None) -> str:

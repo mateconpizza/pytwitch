@@ -36,6 +36,8 @@ def args() -> argparse.Namespace:
     # options
     parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
     parser.add_argument('-e', '--env', type=str)
+    parser.add_argument('--login', action='store_true')
+    parser.add_argument('--logout', action='store_true')
     parser.add_argument(
         '-a',
         '--args',
@@ -85,7 +87,7 @@ def menu(args: argparse.Namespace) -> MenuInterface:
 
 
 async def test(**kwargs: Any) -> int:  # noqa: ARG001
-    print('Testing mode, not launching menu')
+    print('Testing mode')
     return 0
 
 

@@ -1,0 +1,297 @@
+from __future__ import annotations
+
+import logging
+from dataclasses import asdict
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from twitch import clipboard
+from twitch import fmt
+from twitch._exceptions import ItemNotPlaylableError
+from twitch.constants import SEPARATOR
+from twitch.constants import ActionAborted
+from twitch.constants import UserCancel
+from twitch.models import EXCLUDED_FIELDS
+from twitch.options import STREAM_OPTIONS
+from twitch.options import Dev
+from twitch.options import DevOption
+from twitch.options import MenuNavigation
+from twitch.options import MenuOption
+from twitch.options import StreamAction
+from twitch.options import dataclass_to_menu_options
+
+if TYPE_CHECKING:
+    from twitch.app.actions import Actions
+    from twitch.app.content import Content
+    from twitch.app.prompt import Prompt
+
+
+log = logging.getLogger(__name__)
+
+
+class Views:
+    """Screens."""
+
+    def __init__(self, content: Content, prompt: Prompt, actions: Actions) -> None:
+        self.content = content
+        self.prompt = prompt
+        self.actions = actions
+
+    # lists
+
+    async def _list(self, items, mesg: str):
+        return await self.run(items, mesg, on_escape=MenuNavigation.BACK)
+
+    async def show_streams(self):
+        return await self._list(*await self.content.streams())
+
+    async def show_channels(self):
+        return await self._list(*await self.content.channels())
+
+    async def show_local_channels(self):
+        return await self._list(*await self.content.local_channels())
+
+    async def show_streams_and_channels(self):
+        items, mesg = await self.content.channels_and_streams()
+        return await self.run(items, mesg)
+
+    async def show_streams_and_channels_back(self):
+        return await self._list(*await self.content.channels_and_streams())
+
+    async def show_videos(self, item):
+        return await self._pick_and_play(*await self.content.videos(item))
+
+    async def show_clips(self, item):
+        return await self._pick_and_play(*await self.content.clips(item))
+
+    async def show_top_streams(self):
+        streams = {s.name: s for s in await self.content.top_streams()}
+        return await self._list(streams, f'> Showing ({len(streams)}) top streams')
+
+    async def show_top_games(self):
+        log.info('processing top games')
+        categories = await self.content.top_games()
+
+        nviewers = sum(c.total_viewers() for c in categories.values())
+        nchannels = sum(c.channels_live() for c in categories.values())
+        mesg = f'> Showing {len(categories)} top categories '
+        mesg += f'({nchannels} streams and {fmt.number(nviewers)} viewers)'
+        menu_items = self.prompt.with_dev_opts(categories)
+
+        while True:
+            cat, _ = self.prompt.select(menu_items, mesg=mesg)
+            if cat is None:
+                return MenuNavigation.BACK
+            if isinstance(cat, DevOption):
+                Dev.run(cat.action, categories)
+                return MenuNavigation.BACK
+
+            sub = f'> Showing ({len(cat.channels)}) streams from <{cat.name}> category'
+            result = await self._list(cat.channels, sub)
+            if result is not MenuNavigation.BACK:
+                return result
+
+    # search
+
+    async def show_by_channel_query(self):
+        query = self.prompt.take_input('Search <channels> by query', 'TwitchChannelSearch> ')
+        if not query:
+            log.warning('query search cancelled by user')
+            return MenuNavigation.BACK
+
+        items = {c.id: c for c in await self.content.search_channels(query)}
+        return await self._list(items, f'> Showing ({len(items)}) <channels> by query: "{query}"')
+
+    async def show_by_game_query(self):
+        query = self.prompt.take_input('Search <games> or <categories>', 'TwitchGameSearch> ')
+        if not query:
+            log.warning('query search cancelled by user')
+            return MenuNavigation.BACK
+
+        games = {g.id: g for g in await self.content.search_games(query)}
+        if not games:
+            self.prompt.select({}, mesg=f'> No <games> or <categories> found with {query=}')
+            return MenuNavigation.BACK
+
+        menu_games = self.prompt.with_dev_opts(games)
+        mesg = f'> Showing ({len(games)}) <games> or <categories>'
+
+        while True:
+            game, _ = self.prompt.select(menu_games, mesg=mesg)
+            if game is None:
+                return MenuNavigation.BACK
+            if isinstance(game, DevOption):
+                Dev.run(game.action, games)
+                continue
+
+            items = {s.id: s for s in await self.content.streams_by_game(game.id)}
+            if not items:
+                self.prompt.select({}, mesg=f'> No <streams> found for <{game.name}>')
+                continue
+
+            sub = f'> Showing ({len(items)}) <streams> from <{game.name}> game'
+            result = await self._list(items, sub)
+            if result is not MenuNavigation.BACK:
+                return result
+
+    # items
+
+    async def run(self, items, mesg: str, *, on_escape=None):
+        menu_items = self.prompt.with_dev_opts(items)
+
+        while True:
+            selected, keycode = self.prompt.select(menu_items, mesg=mesg)
+
+            if isinstance(selected, DevOption):
+                Dev.run(selected.action, items)
+                return MenuNavigation.BACK
+
+            if selected is None:
+                if keycode == UserCancel(1) and on_escape is not None:
+                    return on_escape
+                return UserCancel(keycode)
+
+            if not hasattr(selected, 'playable'):
+                err = f'{selected!r} is not playable'
+                raise ItemNotPlaylableError(err)
+
+            result = await self.item_actions(selected)
+            if result is not MenuNavigation.BACK:
+                return result
+
+    async def item_actions(self, item):
+        handlers = {
+            StreamAction.PLAY: self.actions.play,
+            StreamAction.CLIPS: self.show_clips,
+            StreamAction.VIDEOS: self.show_videos,
+            StreamAction.INFO: self.show_info_new,
+            StreamAction.OPEN: self.actions.open_channel,
+            StreamAction.CHAT: self.actions.open_chat,
+            StreamAction.SAVE: self.actions.save,
+            StreamAction.DEL: self.actions.remove,
+        }
+        if self.prompt.dev:
+            handlers[StreamAction.PRINT] = self.actions.print_item
+
+        while True:
+            opt, _ = self.prompt.select(
+                await self._action_options(item),
+                mesg=f'> item <{item.name}> actions',
+                preprocessor=self.prompt.formatter(),
+            )
+            if opt is None or opt.action == StreamAction.BACK:
+                return MenuNavigation.BACK
+            if opt.action == StreamAction.QUIT:
+                return UserCancel(1)
+
+            if handler := handlers.get(opt.action):
+                result = await handler(item=item)
+                # playing returns to the previous list, as before
+                if opt.action == StreamAction.PLAY or result is not MenuNavigation.BACK:
+                    return result
+
+    async def _action_options(self, item) -> dict:
+        hidden = {StreamAction.DEL, StreamAction.SAVE, StreamAction.PRINT}
+        if self.prompt.dev:
+            hidden.remove(StreamAction.PRINT)
+
+        if await self.content.is_local(item.user_id):
+            hidden.remove(StreamAction.DEL)
+        elif item.playable:
+            hidden.remove(StreamAction.SAVE)
+
+        if not item.playable:
+            hidden.update({StreamAction.PLAY, StreamAction.CHAT})
+
+        return {o.action.value: o for o in STREAM_OPTIONS if o.action not in hidden}
+
+    async def _pick_and_play(self, items, mesg: str):
+        item, keycode = self.prompt.select(items, mesg=mesg)
+
+        if keycode in (UserCancel(1), ActionAborted(130)):
+            return MenuNavigation.BACK
+        if item is None:
+            return keycode
+        if not getattr(item, 'playable', False):
+            err = f"item='{item.name}' is not playable"
+            raise ItemNotPlaylableError(err)
+
+        return await self.actions.play(item)
+
+    async def show_info(self, item):
+        if hasattr(item, 'title'):
+            item.title = fmt.sanitize(item.title)
+
+        data = {k: v for k, v in asdict(item).items() if k not in EXCLUDED_FIELDS}
+        lines = fmt.stringify(data, sep=SEPARATOR)
+        if hasattr(item, 'url'):
+            lines.insert(0, f'{"url":<18}{SEPARATOR}\t{item.url:<30}')
+
+        while True:
+            selected, _ = self.prompt.menu.select(
+                items=lines,
+                mesg=f'> item <{item.name}> information\n> Hit enter to copy',
+            )
+            if selected is None:
+                return MenuNavigation.BACK
+            clipboard.copy(selected.split(SEPARATOR, maxsplit=1)[1].strip())
+
+    async def show_info_new(self, item):
+        rows = dataclass_to_menu_options(
+            item,
+            StreamAction.INFO,
+            labels={
+                'broadcaster_id': 'BroadcasterID',
+                'broadcaster_login': 'LoginName',
+                'broadcaster_name': 'BroadcasterName',
+                'followed_at': 'FollowedAt',
+                'game_id': 'GameID',
+                'game_name': 'Game',
+                'id': 'ID',
+                'is_mature': 'IsMature',
+                'started_at': 'StartedAt',
+                'thumbnail_url': 'ThumbnailUrl',
+                'user_id': 'UserID',
+                'user_login': 'LoginName',
+                'user_name': 'UserName',
+                'viewer_count': 'Viewers',
+            },
+            formatter=fmt.format_value,
+        )
+
+        if 'started_at' in rows:
+            started_time = MenuOption(
+                StreamAction.INFO,
+                'StartedTime',
+                fmt.calculate_live_time(item.started_at),
+            )
+            rows = {'started_time': started_time} | rows
+
+        # url goes first, and may be a property rather than a field
+        if hasattr(item, 'url'):
+            url = MenuOption(StreamAction.INFO, 'URL', str(item.url))
+            rows = {'url': url} | rows
+
+        # sanitize for display without modifying the cached item
+        if 'title' in rows:
+            rows['title'] = replace(rows['title'], description=fmt.sanitize(item.title))
+
+        if 'language' in rows:
+            rows['language'] = replace(rows['language'], description=item.language.upper())
+
+        if 'followed_at' in rows:
+            rows['followed_since'] = MenuOption(
+                StreamAction.INFO,
+                'FollowedSince',
+                fmt.calculate_live_time(item.followed_at),
+            )
+
+        while True:
+            selected, _ = self.prompt.select(
+                rows,
+                mesg=f'> item <{item.name}> information\n> Hit enter to copy',
+                preprocessor=self.prompt.formatter(rows),
+            )
+            if selected is None:
+                return MenuNavigation.BACK
+            clipboard.copy(selected.description)

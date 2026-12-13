@@ -16,7 +16,7 @@ dependencies = [
   "python-dotenv",
   "pydantic==2.7.4",
   "tenacity==8.4.2",
-  "pyselector>=0.0.46",
+  "pyselector>=0.0.47",
 ]
 
 [project.scripts]

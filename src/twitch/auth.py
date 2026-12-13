@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel
 
 from twitch.__about__ import __appname__
+from twitch.__about__ import __twitchapp__
 from twitch._exceptions import AuthError
 from twitch._exceptions import EnvValidationError
 from twitch.constants import APP_HOME
@@ -80,6 +81,7 @@ async def login() -> int:
         r.raise_for_status()
         device = r.json()
 
+        print(f"Info: Twitch will ask you to authorize the application '{__twitchapp__}'.")
         print(f'Open: {device["verification_uri"]}\nCode: {device["user_code"]}')
         webbrowser.open(device['verification_uri'])
 

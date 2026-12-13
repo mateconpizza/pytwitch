@@ -139,7 +139,7 @@ required-imports = ["from __future__ import annotations"]
 "src/twitch/__about__.py" = ["I002"]
 "src/twitch/setup.py" = ["T201"]
 "src/twitch/app.py" = ["FBT003", "T201"]
-"src/twitch/__main__.py" = ["PLC0415"]
+"src/twitch/__main__.py" = ["PLC0415", "T201"]
 "src/twitch/auth.py" = ["T201"]
 "tests/**/*" = [
   "S101",   # use of `assert` detected

@@ -25,140 +25,116 @@ https://github.com/mateconpizza/PyTwitch/assets/81921095/e8f07a06-d9dd-47e0-a6d4
 
 ### Requirements
 
-- Python **≥ 3.11**
-- Player:
-  - [mpv](https://mpv.io/)
-- Launcher:
-  - 🔹[Rofi](https://github.com/davatorium/rofi) <sub>_(default)_</sub>
-  - [dmenu](https://tools.suckless.org/dmenu/)
-  - [fzf](https://github.com/junegunn/fzf) <sub>_WIP_</sub>
-
-### Credentials
-
-For authentication, you can set environment vars in your `shell` and export them or use the
-`.env` file and put it in the root of the project.
-
-[env-template](https://github.com/mateconpizza/pytwitch/blob/main/env-template) file
-
-```bash
-# Twitch credentials
-TWITCH_CLIENT_ID="xxxxx"
-TWITCH_ACCESS_TOKEN="xxx"
-TWITCH_USER_ID="123456"
-```
-
-#### Credentials directions
-
-- [Twitch token generator](https://twitchtokengenerator.com/)
-  - Scope: `user:read:follows`
-- [Twitch Channel ID and User ID Converter](https://www.streamweasels.com/tools/convert-twitch-username-to-user-id/)
+- **Runtime:** Python **≥ 3.11**
+- **Media Player:** [`mpv`](https://mpv.io/)
+- **Menu / Launcher** _(at least one)_:
+  - [`fzf`](https://github.com/junegunn/fzf)
+  - [`Rofi`](https://github.com/davatorium/rofi)
+  - [`dmenu`](https://tools.suckless.org/dmenu/)
 
 ### Installation
 
-#### Using `pip`
+With [`uv`](https://docs.astral.sh/uv) _(recommended)_:
 
 ```bash
-# Clone repository
-$ git clone "https://github.com/mateconpizza/pytwitch.git"
-$ cd pytwitch
-
-# Create virtual environment & source
-$ python -m venv .venv
-$ source .venv/bin/activate
-
-# Install requirements
-(.venv) $ pip install -r requirements.txt
-
-# Install
-(.venv) $ pip install .
+uv tool install pytwitch
 ```
 
-#### Using [`uv`](https://docs.astral.sh/uv)
+Or with [`pipx`](https://pipx.pypa.io/):
 
 ```bash
-# Clone repository
-git clone https://github.com/mateconpizza/pytwitch.git
+pipx install pytwitch
+```
+
+#### From source
+
+```bash
+git clone "https://github.com/mateconpizza/pytwitch.git" # Clone repository
 cd pytwitch
-
-# Create virtual environment
-uv venv .venv
+python -m venv .venv # Create virtual environment & source
 source .venv/bin/activate
-
-# Install
-uv pip install .
+pip install -r requirements.txt # Install requirements
+pip install .
 ```
 
 ### Usage
 
 After installation, the command `pytwitch` is available in your `$PATH`
 
-You may want to define an alias to always load your environment file:
-
-```bash
-alias pt='pytwitch -e ~/path/to/.env'
-```
-
-#### Environment configuration
-
-- If a `.env` file exists in the project `root`, it is loaded automatically.
-- You can explicitly specify a file using `--env`.
-
-#### Help
-
 ```bash
 $ pytwtich -h
-Simple tool menu for watching streams, videos from Twitch.
+Simple tool menu for watching streams and videos from Twitch.
 
 arguments:
+  -b, --browse        open Twitch browser menu
   -m, --menu          select menu [rofi|dmenu|fzf] (default: rofi)
-  -e, --env           path to env file
-  -C, --channel       search by channel query
-  -G, --games         search by game or category
+  -a, --args ARGS     additional arguments passed to mpv
   -v, --verbose       increase verbosity (-v, -vv, or -vvv)
   -h, --help          show this help
 
+authentication:
+  --login             log in to Twitch
+  --logout            log out from Twitch
+
 options:
-  --no-markup         disable pango markup (rofi)
+  --no-markup         disable Pango markup (rofi)
   --no-ansi           disable ANSI color codes (fzf)
-  --no-conf           disable mpv configuration
+
+examples:
+  pytwitch --browse
+  pytwitch --menu fzf --browse
+  pytwitch --args='--fullscreen'
+  pytwitch --args='--fullscreen --volume=70'
+```
+
+#### Login
+
+```bash
+pytwitch --login
+```
+
+Your browser opens so you can authorize the app. You only need to do this once, unless your session expires.
+
+The tokens are saved in `~/.local/share/pytwitch/token.json`.
+
+#### Logout
+
+```bash
+pytwitch --logout
+```
+
+This revokes the access token and deletes the saved file. To also remove the app from your Twitch account, click `Disconnect` in [Twitch Connections](https://www.twitch.tv/settings/connections).
+
+<details>
+<summary><strong>Development</strong></summary>
+
+To skip the login flow, pass an env file with `--env`:
+
+```bash
+# env-template
+TWITCH_ACCESS_TOKEN="xxx"
 ```
 
 ```bash
-pytwitch --env ~/secrets/twitch.env
+pytwitch --env path/to/.env
 ```
 
-### Keybinds <sub>_Rofi only_</sub>
-
-| Keybind       | Usage                       |
-| ------------- | --------------------------- |
-| **alt-k**     | list keybinds               |
-| **alt-s**     | search by category or game  |
-| **alt-c**     | search by channel           |
-| **alt-v**     | list channel's videos       |
-| **alt-t**     | group by category or game   |
-| **alt-o**     | open stream chat in browser |
-| **alt-i**     | show item information       |
-| **alt-m**     | show top streams            |
-| **alt-g**     | show top games with streams |
-| ~~**alt-m**~~ | ~~multi-select streams~~    |
+- `.env` files are not loaded automatically.
+- The token needs the `user:read:follows` scope. You can get one from [Twitch token generator](https://twitchtokengenerator.com/).
+- The token is not refreshed. When it expires, generate a new one.
 
 ### References
 
 - [Twitch API](https://dev.twitch.tv/docs/api/)
 - [Twitch API Reference](https://dev.twitch.tv/docs/api/reference)
 
-### Dependencies
+</details>
 
-- [httpx](https://www.python-httpx.org/)
-- [python-dotenv](https://pypi.org/project/python-dotenv/)
-- [pyselector](https://pypi.org/project/pyselector/)
-- [mpv](https://pypi.org/project/mpv/)
-- [pydantic](https://pypi.org/project/pydantic/)
-- [tenacity](https://pypi.org/project/tenacity/)
+<details>
+<summary><strong>TODO</strong></summary>
 
-### TODO
-
-- [ ] Find a better and easy way to get the credentials <sub>_priority_</sub>
+- [x] Find a better and easy way to get the credentials <sub>_priority_</sub>
+- [x] Drop keybinds and replace it with a simple menu navigation
 - [ ] Finish tests
 - [x] Create/Update requirements/dependencies
 - [x] Complete Usage
@@ -167,3 +143,5 @@ pytwitch --env ~/secrets/twitch.env
 - [x] Update GIFs
 - [x] Update `argparse` help
 - [x] Display `keybinds`
+
+</details>

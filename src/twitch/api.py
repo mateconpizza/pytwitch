@@ -3,32 +3,31 @@
 from __future__ import annotations
 
 import logging
-import os
 import typing
-from pathlib import Path
 from typing import Any
 
 import httpx
-from dotenv import load_dotenv
 from httpx import URL
-from pydantic import BaseModel
 from tenacity import before_sleep_log
 from tenacity import retry
-from tenacity import retry_if_not_exception_type
+from tenacity import retry_if_exception_type
 from tenacity import stop_after_attempt
 from tenacity import wait_fixed
-
-from twitch._exceptions import EnvValidationError
-from twitch.constants import TWITCH_API_BASE_URL
 
 if typing.TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from twitch.auth import Credentials
     from twitch.datatypes import HeaderTypes
     from twitch.datatypes import QueryParamTypes
     from twitch.datatypes import TwitchApiResponse
 
 log = logging.getLogger(__name__)
+
+
+TWITCH_STREAM_BASE_URL = httpx.URL('https://www.twitch.tv/')
+TWITCH_CHAT_BASE_URL = httpx.URL('https://www.twitch.tv/popout/')
+TWITCH_API_BASE_URL = httpx.URL('https://api.twitch.tv/helix/')
 
 
 RETRY_ATTEMPTS = 3
@@ -45,73 +44,19 @@ def _group_into_batches(ids: list[str], batch_size: int) -> Iterator[list[str]]:
         yield ids[i : i + batch_size]
 
 
-def _validate_credentials(credentials: dict[str, str]) -> None:
-    """
-    Validates that all required environment variables are set.
-
-    Raises:
-        EnvValidationError: If any required variable is not set.
-    """
-    for k, v in credentials.items():
-        if not v:
-            err = f'Missing required environment variable: {k}'
-            raise EnvValidationError(err)
-
-
-def load_envs(filepath: str | None = None) -> None:
-    """Load envs if path"""
-    if not filepath:
-        log.info('env: no env filepath specified')
-        log.info('env: loading from .env or exported env vars')
-        load_dotenv()
-        return
-
-    envfilepath = Path(filepath).expanduser()
-    if not envfilepath.exists():
-        err = f'{envfilepath=!s} not found'
-        raise EnvValidationError(err)
-    if not envfilepath.is_file():
-        err = f'{envfilepath=!s} is not a file'
-        raise EnvValidationError(err)
-
-    log.info(f'env: loading envs from {envfilepath=!s}')
-    load_dotenv(dotenv_path=envfilepath.as_posix())
-
-
-class Credentials(BaseModel):
-    access_token: str | None
-    client_id: str | None
-    user_id: str | None
-
-    def to_dict(self) -> dict[str, str]:
-        return self.__dict__
-
-    def validation(self) -> None:
-        return _validate_credentials(self.to_dict())
-
-    @classmethod
-    def load(cls, file: str) -> Credentials:
-        load_envs(file)
-        access_token = os.environ.get('TWITCH_ACCESS_TOKEN')
-        client_id = os.environ.get('TWITCH_CLIENT_ID')
-        user_id = os.environ.get('TWITCH_USER_ID')
-        return cls(access_token=access_token, client_id=client_id, user_id=user_id)
-
-
 class API:
     base_url: URL
     client: httpx.AsyncClient
 
     def __init__(self, credentials: Credentials) -> None:
         self.credentials = credentials
-        self.base_url = httpx.URL(TWITCH_API_BASE_URL)
+        self.base_url = TWITCH_API_BASE_URL
 
     async def load_client(self) -> None:
         self.client = httpx.AsyncClient(headers=self._get_request_headers())
 
     def _get_request_headers(self) -> HeaderTypes:
         return {
-            'Accept': 'application/vnd.twitchtv.v5+json',
             'Client-ID': self.credentials.client_id,
             'Authorization': f'Bearer {self.credentials.access_token}',
         }
@@ -140,7 +85,12 @@ class API:
         stop=stop_after_attempt(RETRY_ATTEMPTS),
         wait=wait_fixed(RETRY_DELAY),
         before_sleep=before_sleep_log(log, logging.WARN),
-        retry=retry_if_not_exception_type(httpx.ConnectError),
+        retry=retry_if_exception_type(
+            (
+                httpx.ConnectError,
+                httpx.TimeoutException,
+            )
+        ),
     )
     async def request_get(
         self,

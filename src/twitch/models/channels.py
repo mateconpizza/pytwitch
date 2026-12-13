@@ -7,10 +7,10 @@ from pyselector.colors import Color
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
+from twitch.api import TWITCH_API_BASE_URL
+from twitch.api import TWITCH_CHAT_BASE_URL
+from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
-from twitch.constants import TWITCH_API_BASE_URL
-from twitch.constants import TWITCH_CHAT_BASE_URL
-from twitch.constants import TWITCH_STREAM_BASE_URL
 
 
 @dataclass
@@ -60,7 +60,7 @@ class FollowedChannelInfo:
 
     @property
     def url(self) -> str:
-        return f'{TWITCH_API_BASE_URL}{self.broadcaster_name}'
+        return str(TWITCH_API_BASE_URL.join(self.broadcaster_name))
 
     @property
     def category(self) -> str:
@@ -83,7 +83,7 @@ class FollowedChannelInfo:
 
     @property
     def chat(self) -> str:
-        return f'{TWITCH_CHAT_BASE_URL}{self.broadcaster_login}/chat'
+        return str(TWITCH_CHAT_BASE_URL.join(f'{self.broadcaster_login}/chat'))
 
 
 @dataclass
@@ -132,11 +132,11 @@ class FollowedChannel:
 
     @property
     def url(self) -> str:
-        return f'{TWITCH_STREAM_BASE_URL}{self.broadcaster_name}'
+        return str(TWITCH_STREAM_BASE_URL.join(self.broadcaster_name))
 
     @property
     def chat(self) -> str:
-        return f'{TWITCH_CHAT_BASE_URL}{self.broadcaster_login}/chat'
+        return str(TWITCH_CHAT_BASE_URL.join(self.broadcaster_login))
 
 
 @dataclass
@@ -260,7 +260,7 @@ class Channel:
 
     @property
     def url(self) -> str:
-        return f'{TWITCH_STREAM_BASE_URL}{self.broadcaster_login}'
+        return str(TWITCH_STREAM_BASE_URL.join(self.broadcaster_login))
 
     def __str__(self) -> str:
         name = PangoSpan(

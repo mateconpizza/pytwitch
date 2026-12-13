@@ -5,6 +5,8 @@ from __future__ import annotations
 import secrets
 import string
 from dataclasses import dataclass
+from dataclasses import fields
+from dataclasses import is_dataclass
 from datetime import UTC
 from datetime import datetime
 from enum import Enum
@@ -18,10 +20,13 @@ from pyselector.colors import Color
 from pyselector.markup import PangoSpan
 
 from twitch import models
-from twitch.constants import FIXTURES
+from twitch.api_test import FIXTURES
 from twitch.constants import LIVE_ICON
+from twitch.models import EXCLUDED_FIELDS
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from collections.abc import Collection
     from collections.abc import Mapping
 
 
@@ -55,11 +60,25 @@ class BrowseAction(StrEnum):
     QUERY_CHANNEL = 'search_channel'
     QUERY_GAME = 'search_game'
     LOCAL_CHANNELS = 'local_channels'
+    ACCOUNT = 'account'
+
+
+class AccountAction(StrEnum):
+    CONNECT = 'connect'
+    DISCONNECT = 'disconnect'
+    SHOW = 'show'
+    BACK = 'back'
+
+
+@dataclass(frozen=True, slots=True)
+class MenuEntry:
+    label: str
+    value: str
 
 
 @dataclass(frozen=True, slots=True)
 class MenuOption:
-    action: StreamAction | BrowseAction
+    action: StreamAction | BrowseAction | AccountAction
     label: str
     description: str
 
@@ -73,7 +92,7 @@ STREAM_OPTIONS = (
     MenuOption(StreamAction.SAVE, 'Save', 'save channel as local'),
     MenuOption(StreamAction.DEL, 'Delete', 'delete local channel'),
     MenuOption(StreamAction.CHAT, 'Chat', 'launch chat'),
-    MenuOption(StreamAction.BACK, 'Back', 'prompt for selection'),
+    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu'),
     MenuOption(StreamAction.PRINT, 'Print', 'pretty print item'),
     MenuOption(StreamAction.QUIT, 'Quit', 'quit'),
 )
@@ -88,6 +107,19 @@ BROWSE_OPTIONS = (
     MenuOption(BrowseAction.TOP_GAMES, 'Top Games', 'show popular games'),
     MenuOption(BrowseAction.QUERY_CHANNEL, 'Search Channel', 'find channels by name'),
     MenuOption(BrowseAction.QUERY_GAME, 'Search Game', 'find games and categories'),
+    MenuOption(BrowseAction.ACCOUNT, 'Twitch Account', 'Twitch account'),
+)
+
+
+ACCOUNT_OPTIONS = (
+    MenuOption(AccountAction.CONNECT, 'Connect ', 'authorize your Twitch account'),
+    MenuOption(AccountAction.DISCONNECT, 'Disconnect ', 'remove your saved account authorization'),
+    MenuOption(
+        AccountAction.SHOW,
+        'Information',
+        'view connected account and authorization details',
+    ),
+    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu'),
 )
 
 
@@ -198,3 +230,27 @@ def ask_filename() -> Path:
         err = 'filename cannot be empty'
         raise ValueError(err)
     return Path(filename.replace(' ', '-'))
+
+
+def dataclass_to_menu_options(
+    instance: Any,
+    action: StreamAction | BrowseAction | AccountAction,
+    labels: Mapping[str, str] | None = None,
+    exclude: Collection[str] = EXCLUDED_FIELDS,
+    formatter: Callable[[Any], str] = str,
+) -> dict[str, MenuOption]:
+    if not is_dataclass(instance) or isinstance(instance, type):
+        err = 'expected a dataclass instance'
+        raise TypeError(err)
+
+    labels = labels or {}
+
+    return {
+        f.name: MenuOption(
+            action=action,
+            label=labels.get(f.name, f.name.replace('_', ' ').capitalize()),
+            description=formatter(getattr(instance, f.name)),
+        )
+        for f in fields(instance)
+        if f.name not in exclude
+    }

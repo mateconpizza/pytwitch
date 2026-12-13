@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any
 from typing import TypeVar
 
+from twitch import auth
 from twitch import clipboard
 from twitch import fmt
 from twitch._exceptions import ChannelOfflineError
@@ -23,8 +24,10 @@ from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
 from twitch.models import EXCLUDED_FIELDS
 from twitch.models.local import LocalFollowed
+from twitch.options import ACCOUNT_OPTIONS
 from twitch.options import BROWSE_OPTIONS
 from twitch.options import STREAM_OPTIONS
+from twitch.options import AccountAction
 from twitch.options import BrowseAction
 from twitch.options import Dev
 from twitch.options import DevOption
@@ -78,6 +81,7 @@ class App:
 
     async def browse(self) -> int:
         options = {opt.action.value: opt for opt in BROWSE_OPTIONS}
+        width = max((len(s.label) for s in options.values()), default=0)
 
         handlers: dict[BrowseAction, Callable[[], Awaitable[Any]]] = {
             BrowseAction.STREAMS: self.show_streams,
@@ -88,10 +92,11 @@ class App:
             BrowseAction.TOP_GAMES: self.show_top_games,
             BrowseAction.QUERY_CHANNEL: self.show_by_channel_query,
             BrowseAction.QUERY_GAME: self.show_by_game_query,
+            BrowseAction.ACCOUNT: self.show_account_actions,
         }
         preprocessor = functools.partial(
             format_option,
-            padding=20,
+            padding=width,
             markup=self.markup,
             ansi=self.ansi,
         )
@@ -413,7 +418,6 @@ class App:
         self,
         items: Mapping[str, T],
         mesg: str = '',
-        multi_select: bool = False,
         preprocessor: Callable[[T], str] = str,
     ) -> tuple[T | None, int]:
         if not items:
@@ -425,7 +429,6 @@ class App:
             mesg=mesg,
             markup=self.markup,
             ansi=self.ansi,
-            multi_select=multi_select,
             preprocessor=preprocessor,
         )
 
@@ -558,7 +561,7 @@ class App:
         return MenuNavigation.BACK
 
     async def _print_item(self, item: TwitchItem) -> MenuResult:
-        print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))  # noqa: T201
+        print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))
         return MenuNavigation.BACK
 
     def refresh(self) -> None:
@@ -572,3 +575,71 @@ class App:
 
         items.update(data)
         return items
+
+    @property
+    async def is_authenticated(self) -> bool:
+        return self.fetch.api.credentials is not None
+
+    async def show_account_actions(self) -> MenuResult:
+        options = {opt.action.value: opt for opt in ACCOUNT_OPTIONS}
+        width = max((len(s.label) for s in options.values()), default=0)
+
+        preprocessor = functools.partial(
+            format_option,
+            padding=width,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+
+        if await self.is_authenticated:
+            options.pop(AccountAction.CONNECT)
+        else:
+            options.pop(AccountAction.DISCONNECT)
+
+        while True:
+            opt, keycode = self.select(
+                items=options,
+                mesg='Twitch account',
+                preprocessor=preprocessor,
+            )
+
+            if opt is None:
+                return keycode
+
+            match opt.action:
+                case AccountAction.CONNECT:
+                    return await auth.login()
+                case AccountAction.SHOW:
+                    return await auth.show_account_info()
+                case AccountAction.DISCONNECT:
+                    if confirm('Disconnect your Twitch account?', default=False):
+                        return await auth.logout()
+                    return 1
+                case AccountAction.BACK:
+                    return MenuNavigation.BACK
+
+
+def confirm(question: str, default: bool = False) -> bool:
+    """Ask a yes/no question. Enter picks the default."""
+    hint = '[Y/n]' if default else '[y/N]'
+    attempts = 3
+
+    while True:
+        if attempts == 0:
+            return False
+
+        try:
+            answer = input(f'{question} {hint} ').strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return False
+
+        if not answer:
+            return default
+        if answer in ('y', 'yes'):
+            return True
+        if answer in ('n', 'no'):
+            return False
+
+        print("Please answer 'y' or 'n'")
+        attempts -= 1

@@ -11,12 +11,13 @@ from typing import Any
 
 from pyselector import Menu
 
-from twitch.api import Credentials
 from twitch.api import TwitchApi
 from twitch.api_test import APITest
 from twitch.app import App
+from twitch.auth import load_credentials
 from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
+from twitch.decorator import spinner
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -35,6 +36,8 @@ def args() -> argparse.Namespace:
     # options
     parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
     parser.add_argument('-e', '--env', type=str)
+    parser.add_argument('--login', action='store_true')
+    parser.add_argument('--logout', action='store_true')
     parser.add_argument(
         '-a',
         '--args',
@@ -84,13 +87,13 @@ def menu(args: argparse.Namespace) -> MenuInterface:
 
 
 async def test(**kwargs: Any) -> int:  # noqa: ARG001
-    print('Testing mode, not launching menu')
+    print('Testing mode')
     return 0
 
 
+@spinner('Starting...')
 async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
-    credentials = Credentials.load(args.env)
-    credentials.validation()
+    credentials = await load_credentials(args.env)
 
     cls = APITest if os.getenv('TWITCH_FAKE') else TwitchApi
     api = cls(credentials)

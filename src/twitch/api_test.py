@@ -7,15 +7,18 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 
-from twitch.api import Credentials
 from twitch.api import TwitchApi
-from twitch.constants import FIXTURES
+from twitch.constants import APP_HOME
 
-# endpoint -> {query param: item field}
-FILTERS = {
+if TYPE_CHECKING:
+    from twitch.auth import Credentials
+
+FIXTURES = APP_HOME / 'fixtures'
+FILTERS = {  # endpoint -> {query param: item field}
     'streams': {
         'game_id': 'game_id',
         'user_id': 'user_id',

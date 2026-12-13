@@ -19,6 +19,12 @@ def stringify(items: dict[str, Any], sep: str) -> list[str]:
     return [f'{k:<18}{sep}\t{v!s:<30}' for k, v in items.items()]
 
 
+def format_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return 'Yes' if value else 'No'
+    return str(value)
+
+
 def date_diff_in_seconds(dt2: datetime, dt1: datetime) -> int:
     timedelta = dt2 - dt1
     return timedelta.days * 24 * 3600 + timedelta.seconds

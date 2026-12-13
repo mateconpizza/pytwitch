@@ -7,6 +7,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import twitch._exceptions as exc
+from twitch import auth
 from twitch import logger
 from twitch import setup
 
@@ -17,6 +18,11 @@ if TYPE_CHECKING:
 
 
 async def amain(args: argparse.Namespace, menu: MenuInterface) -> int:
+    if args.login:
+        return await auth.login()
+    if args.logout:
+        return await auth.logout()
+
     twitch = await setup.app(menu, args)
 
     if args.test:

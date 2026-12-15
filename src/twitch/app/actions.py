@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-import json
 import logging
 import webbrowser
-from dataclasses import asdict
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
+from twitch.options import Dev
+from twitch.options import DevAction
 from twitch.options import MenuNavigation
 from twitch.options import MenuResult
 from twitch.player import Player
@@ -61,5 +61,17 @@ class Actions:
         return MenuNavigation.BACK
 
     async def print_item(self, item) -> MenuResult:
-        print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))  # noqa: T201
+        Dev.run(DevAction.PRINT_JSON, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def print_type(self, item) -> MenuResult:
+        Dev.run(DevAction.PRINT_TYPE, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def save_as_json(self, item) -> MenuResult:
+        Dev.run(DevAction.SAVE_JSON, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def save_as_json_with_date(self, item) -> MenuResult:
+        Dev.run(DevAction.SAVE_JSON_DATE, {item.name: item})
         return MenuNavigation.BACK

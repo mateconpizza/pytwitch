@@ -39,17 +39,22 @@ MenuResult = int | MenuNavigation
 
 class StreamAction(StrEnum):
     PLAY = 'play'
-    GAME = 'game'
     CLIPS = 'clips'
     VIDEOS = 'videos'
     INFO = 'info'
     CHAT = 'chat'
-    SAVE = 'save'
-    DEL = 'del'
+    FOLLOW = 'follow'
+    UNFOLLOW = 'unfollow'
+    GAME = 'game'
     QUIT = 'quit'
     OPEN = 'open'
-    PRINT = 'print'
     BACK = 'back'
+
+
+class MediaAction(StrEnum):
+    CLIPS = 'clips'
+    VIDEOS = 'videos'
+    INFO = 'info'
 
 
 class BrowseAction(StrEnum):
@@ -102,16 +107,15 @@ class MenuOption:
 STREAM_OPTIONS = (
     MenuOption(StreamAction.PLAY, 'Play', 'play stream with mpv'),
     MenuOption(StreamAction.GAME, 'Game', 'browse streams from this game'),
-    MenuOption(StreamAction.CLIPS, 'Clips', "show stream's clips"),
-    MenuOption(StreamAction.VIDEOS, 'Videos', "show stream's videos"),
-    MenuOption(StreamAction.INFO, 'Info', 'stream information'),
-    MenuOption(StreamAction.OPEN, 'Open', 'open channel in the browser'),
-    MenuOption(StreamAction.SAVE, 'Save', 'save channel as local'),
-    MenuOption(StreamAction.DEL, 'Delete', 'delete local channel'),
-    MenuOption(StreamAction.CHAT, 'Chat', 'launch chat'),
-    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu'),
-    MenuOption(StreamAction.PRINT, 'Print', 'pretty print item'),
-    MenuOption(StreamAction.QUIT, 'Quit', 'quit'),
+    MenuOption(StreamAction.CLIPS, 'Clips', 'browse clips from this channel'),
+    MenuOption(StreamAction.VIDEOS, 'Videos', 'browse videos from this channel'),
+    MenuOption(StreamAction.INFO, 'Info', 'show stream and channel details'),
+    MenuOption(StreamAction.OPEN, 'Open', 'open channel page in browser'),
+    MenuOption(StreamAction.FOLLOW, 'Follow', 'save channel to local list', ColorName.GREEN),
+    MenuOption(StreamAction.UNFOLLOW, 'Unfollow', 'remove channel from local list', ColorName.DARK_RED),
+    MenuOption(StreamAction.CHAT, 'Chat', 'open channel chat in browser'),
+    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
+    MenuOption(StreamAction.QUIT, 'Quit', 'exit app', ColorName.LIGHT_GREY),
 )
 
 
@@ -130,14 +134,18 @@ BROWSE_OPTIONS = (
 
 
 ACCOUNT_OPTIONS = (
-    MenuOption(
-        AccountAction.SHOW,
-        'Information',
-        'view connected account and authorization details',
-    ),
-    MenuOption(AccountAction.CONNECT, 'Connect ', 'authorize your Twitch account'),
-    MenuOption(AccountAction.DISCONNECT, 'Disconnect ', 'remove your saved account authorization'),
-    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu'),
+    MenuOption(AccountAction.SHOW, 'Information', 'view connected account and authorization details'),
+    MenuOption(AccountAction.CONNECT, 'Connect', 'authorize your Twitch account', ColorName.GREEN),
+    MenuOption(AccountAction.DISCONNECT, 'Disconnect', 'remove your saved account authorization', ColorName.RED),
+    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
+)
+
+DEV_OPTIONS = (
+    MenuOption(DevAction.SEP, DevAction.SEP, '', ColorName.GREY),
+    MenuOption(DevAction.PRINT_JSON, 'Print', 'print as JSON', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.PRINT_TYPE, 'TYPE', 'print type', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.SAVE_JSON, 'JSON', 'save as JSON', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.SAVE_JSON_DATE, 'JSON', 'save as JSON with date', ColorName.DARK_YELLOW),
 )
 
 
@@ -275,6 +283,9 @@ class Dev(dict[str, DevOption]):
                 print('saved at:', filename)  # noqa: T201
             case DevAction.PRINT_JSON:
                 print(text)  # noqa: T201
+            case DevAction.PRINT_TYPE:
+                for key, value in items.items():
+                    print(f'{key:<22}: {type(value).__module__}.{type(value).__qualname__}')  # noqa: T201
 
 
 def ask_filename() -> Path:

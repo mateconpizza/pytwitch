@@ -158,11 +158,6 @@ async def account_info() -> dict:
     return info
 
 
-async def show_account_info() -> int:
-    print(format_account(await account_info()))
-    return 0
-
-
 @dataclass
 class AccountInfo:
     id: int

@@ -144,9 +144,9 @@ class Fetcher:
     @astimeit
     @spinner('Fetching games by query...')
     @fake_delay(0.7)
-    async def games_by_query(self, query: str, markup: bool = False, ansi: bool = False) -> Iterable[Game]:
+    async def games_by_query(self, query: str, markup: bool = False, ansi: bool = False) -> list[Game]:
         data = await self.api.content.search_categories(query)
-        return (Game(**item, markup=markup, ansi=ansi) for item in data)
+        return [Game(**item, markup=markup, ansi=ansi) for item in data]
 
     @fake_delay(0.5)
     async def game_by_id(self, game_id: str, markup: bool = False, ansi: bool = False) -> Game | None:
@@ -157,17 +157,15 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching channels by query...')
-    @fake_delay(2.0)
-    async def channels_by_query(
-        self, query: str, markup: bool, ansi: bool, live_only: bool = True
-    ) -> Iterator[Channel]:
+    @fake_delay(0.5)
+    async def channels_by_query(self, query: str, markup: bool, ansi: bool, live_only: bool = True) -> list[Channel]:
         data = await self.api.content.search_channels(query, live_only=live_only)
         data_sorted_by_live = sorted(data, key=lambda c: c['is_live'], reverse=True)
-        return (Channel(**item, markup=markup, ansi=ansi) for item in data_sorted_by_live if item['game_name'])
+        return [Channel(**item, markup=markup, ansi=ansi) for item in data_sorted_by_live if item['game_name']]
 
     @astimeit
     @spinner('Fetching top streams...')
-    @fake_delay(2.0)
+    @fake_delay(0.5)
     async def top_streams(self, markup: bool = False, ansi: bool = False) -> list[FollowedStream]:
         data = await self.api.content.get_top_streams()
         return [FollowedStream(**s, markup=markup, ansi=ansi) for s in data]
@@ -179,7 +177,7 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching top games and streams...')
-    @fake_delay(2.5)
+    @fake_delay(0.5)
     async def top_games_with_streams(self, markup: bool = False, ansi: bool = False) -> Mapping[str, Category]:
         max_games, max_streams = (30, 35)
         top_games = await self.top_games(max_games, markup, ansi)
@@ -210,7 +208,7 @@ class Fetcher:
 
     @astimeit
     @spinner('Fetching channel info...')
-    @fake_delay(2.0)
+    @fake_delay(0.5)
     async def get_channel_info(
         self, user_id: int, markup: bool = False, ansi: bool = False
     ) -> FollowedChannelInfo | None:

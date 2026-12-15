@@ -48,6 +48,7 @@ class App:
         handlers = {
             BrowseAction.STREAMS: views.show_streams,
             BrowseAction.CHANNELS: views.show_channels,
+            BrowseAction.GAMES: views.show_local_games,
             BrowseAction.CHANNELS_AND_STREAMS: views.show_streams_and_channels_back,
             BrowseAction.LOCAL_CHANNELS: views.show_local_channels,
             BrowseAction.TOP_STREAMS: views.show_top_streams,

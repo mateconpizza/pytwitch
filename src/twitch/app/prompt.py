@@ -7,6 +7,8 @@ from typing import TypeVar
 
 from twitch.constants import ActionAborted
 from twitch.options import Dev
+from twitch.options import FollowAction
+from twitch.options import FollowMenuOption
 from twitch.options import format_option
 
 if TYPE_CHECKING:
@@ -62,4 +64,13 @@ class Prompt:
         items.update(data)
         if self.dev:
             items.update(Dev(self.markup, self.ansi))
+        return items
+
+    def with_follow_unfollow_opts(self, data: Mapping[str, T], b: bool) -> dict:
+        items = {}
+        items.update(data)
+        if b:
+            items.update({FollowAction.UNFOLLOW: FollowMenuOption(FollowAction.UNFOLLOW, self.markup, self.ansi)})
+        else:
+            items.update({FollowAction.FOLLOW: FollowMenuOption(FollowAction.FOLLOW, self.markup, self.ansi)})
         return items

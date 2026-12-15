@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 
 from twitch import auth
 from twitch import clipboard
-from twitch.auth import AccountInfo
 from twitch.auth import format_account
+from twitch.cache import TTL_LONG
 from twitch.constants import UserCancel
 from twitch.options import ACCOUNT_OPTIONS
 from twitch.options import AccountAction
@@ -31,7 +31,7 @@ class AccountMenu:
         return self.api.credentials is not None and self.api.credentials.access_token != 'fake'  # noqa: S105
 
     async def info(self) -> dict:
-        return await self.content._cached('account_info', auth.account_info, 300)
+        return await self.content._cached('account_info', auth.account_info, TTL_LONG)
 
     def _options(self) -> dict:
         hidden = {AccountAction.CONNECT} if self.is_authenticated else {AccountAction.DISCONNECT, AccountAction.SHOW}
@@ -65,7 +65,7 @@ class AccountMenu:
                     if selected:
                         clipboard.copy(selected.description)
                 case AccountAction.DISCONNECT:
-                    if confirm('Disconnect your Twitch account?', default=False):
+                    if self.prompt.menu.confirm('Disconnect your Twitch account?'):
                         await auth.logout()
                         self.content.cache.clear()
                         return 0  # nothing works without a session, so exit
@@ -84,33 +84,3 @@ class AccountMenu:
                 'token_expires': 'TokenExpires',
             },
         )
-
-
-def confirm(question: str, default: bool = False) -> bool:
-    """Ask a yes/no question. Enter picks the default."""
-    hint = '[Y/n]' if default else '[y/N]'
-    attempts = 3
-
-    while True:
-        if attempts == 0:
-            return False
-
-        try:
-            answer = input(f'{question} {hint} ').strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return False
-
-        if not answer:
-            return default
-        if answer in ('y', 'yes'):
-            return True
-        if answer in ('n', 'no'):
-            return False
-
-        print("Please answer 'y' or 'n'")
-        attempts -= 1
-
-
-def account_as_opts(acc: AccountInfo):
-    pass

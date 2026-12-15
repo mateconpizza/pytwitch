@@ -16,6 +16,10 @@ if TYPE_CHECKING:
 
 T = TypeVar('T')
 
+TTL_SHORT = 30
+TTL_LONG = 300
+TTL_LONGER = 600
+
 
 @dataclass(slots=True)
 class CacheEntry:

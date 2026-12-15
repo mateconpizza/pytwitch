@@ -1,21 +1,22 @@
 from __future__ import annotations
 
-import contextlib
-import json
 import logging
-from datetime import UTC
-from datetime import datetime
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
+from twitch.app.local import Local
+from twitch.cache import TTL_LONG
+from twitch.cache import TTL_LONGER
+from twitch.cache import TTL_SHORT
 from twitch.cache import AsyncTTLCache
-from twitch.decorator import fake_delay
-from twitch.decorator import spinner
-from twitch.models.local import LocalFollowed
-from twitch.store import Store
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from twitch.client import Fetcher
+    from twitch.models.category import Category
+    from twitch.models.category import Game
+    from twitch.models.local import LocalGameFollowed
 
 log = logging.getLogger(__name__)
 
@@ -29,8 +30,8 @@ class Content:
         self.fetch = fetcher
         self.markup = markup
         self.ansi = ansi
-        self.store = Store()
         self.cache = AsyncTTLCache()
+        self.local = Local(self.fetch, self.cache, markup, ansi)
 
     async def _cached(self, key, loader, ttl: int):
         return await self.cache.get_or_set(
@@ -38,11 +39,6 @@ class Content:
             loader=loader,
             ttl=ttl,
         )
-
-    async def _local_entries(self) -> list:
-        with contextlib.suppress(json.JSONDecodeError):
-            return await self.store.load()
-        return []
 
     # followed
 
@@ -57,7 +53,11 @@ class Content:
         return items, f'> Showing ({len(items)}) streams'
 
     async def channels(self):
-        return await self._cached('followed-channels', self._load_channels, 300)
+        return await self._cached('followed-channels', self._load_channels, TTL_LONG)
+
+    async def is_followed(self, user_id) -> bool:
+        channels, _ = await self.channels()
+        return str(user_id) in {str(c.broadcaster_id) for c in channels.values()}
 
     async def _load_channels(self):
         channels = await self.fetch.channels(markup=self.markup, ansi=self.ansi)
@@ -68,11 +68,10 @@ class Content:
         return items, f'> Showing ({len(items)}) channels'
 
     async def channels_and_streams(self):
-        key = ('channels-and-streams', self.markup, self.ansi)
-        return await self._cached(key, self._load_channels_and_streams, 30)
+        return await self._cached(self.local.channels.cache_key, self._load_channels_and_streams, 30)
 
     async def _load_channels_and_streams(self):
-        local = await self._local_entries()
+        local = await self.local.channels.entries()
         data = await self.fetch.channels_and_streams(local, self.markup, self.ansi)
         if self.fetch.online == 0:
             return data, f'> No streams online found from {len(data)} channels'
@@ -81,7 +80,7 @@ class Content:
     # per channel
 
     async def clips(self, item):
-        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), 300)
+        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONG)
 
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
@@ -92,7 +91,7 @@ class Content:
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
 
     async def videos(self, item):
-        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), 300)
+        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), TTL_LONG)
 
     async def _load_videos(self, item):
         videos = await self.fetch.videos(item.user_id, self.markup, self.ansi)
@@ -107,65 +106,47 @@ class Content:
         return await self._cached(
             ('top-streams', self.markup, self.ansi),
             lambda: self.fetch.top_streams(self.markup, self.ansi),
-            30,
+            TTL_SHORT,
         )
 
     async def top_games(self):
         return await self._cached(
             ('top-games', self.markup, self.ansi),
             lambda: self.fetch.top_games_with_streams(self.markup, self.ansi),
-            300,
+            TTL_LONG,
         )
 
     async def search_channels(self, query: str):
-        return await self.fetch.channels_by_query(query, live_only=False, markup=self.markup, ansi=self.ansi)
+        return await self._cached(
+            ('channel-search-query', query),
+            lambda: self.fetch.channels_by_query(query, live_only=False, markup=self.markup, ansi=self.ansi),
+            TTL_LONG,
+        )
 
     async def search_games(self, query: str):
-        return await self.fetch.games_by_query(query, self.markup, self.ansi)
+        return await self._cached(
+            ('game-search-query', query),
+            lambda: self.fetch.games_by_query(query, self.markup, self.ansi),
+            TTL_LONG,
+        )
 
     async def streams_by_game(self, game_id):
         return await self._cached(
             ('streams-by-game-id', game_id),
             lambda: self.fetch.streams_by_game_id(game_id, self.markup, self.ansi),
-            30,
+            TTL_SHORT,
         )
 
-    # local channels
-
-    @spinner('Loading local channels...')
-    @fake_delay(2.0)
-    async def local_channels(self):
-        local = await self.store.load()
-        data = await self.fetch.local_channels(local, self.markup, self.ansi)
-        items = {s.broadcaster_name: s for s in data}
-        if not items:
-            return items, '> No local channels found'
-        items = await self.fetch.update_local_followed(items)
-        return items, f'> Showing ({len(items)}) local channels'
-
-    async def is_local(self, user_id) -> bool:
-        return user_id in [i['broadcaster_id'] for i in await self._local_entries()]
-
-    async def save_local(self, item) -> None:
-        c = await self.fetch.get_channel_info(item.user_id, self.markup, self.ansi)
-        if not c:
-            log.warning(f'save_local: channel info not found. id={item.user_id} name={item.name}')
-            return
-
-        added_at = datetime.now(UTC).isoformat(timespec='seconds').replace('+00:00', 'Z')
-        await self.store.add(
-            LocalFollowed(
-                broadcaster_id=c.broadcaster_id,
-                broadcaster_login=c.broadcaster_login,
-                broadcaster_name=c.broadcaster_name,
-                added_at=added_at,
-            )
+    async def local_games(self, games: dict[str, LocalGameFollowed | Game]):
+        return await self._cached(
+            self.local.games.cache_key,
+            lambda: self._load_local_games(games),
+            TTL_LONGER,
         )
-        self._invalidate_merged()
 
-    async def remove_local(self, item) -> None:
-        await self.store.remove(int(item.user_id))
-        self._invalidate_merged()
-
-    def _invalidate_merged(self) -> None:
-        self.cache.invalidate(('channels-and-streams', self.markup, self.ansi))
+    async def _load_local_games(self, games: dict[str, LocalGameFollowed | Game]) -> Mapping[str, Category]:
+        return await self.fetch.local_games_with_streams(
+            games=games.values(),
+            markup=self.markup,
+            ansi=self.ansi,
+        )

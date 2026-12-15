@@ -21,9 +21,11 @@ TITLE_MAX_LENGTH = 80
 # ui
 CIRCLE: str = '\u25cf'
 MIDDLE_DOT: str = '\u00b7'
+FISHEYE: str = '\u25c9'
 
 # icons
 LIVE_ICON = CIRCLE
+LIVE_ICON_LOCAL = FISHEYE
 SEPARATOR = f' {MIDDLE_DOT} '
 
 # cli help

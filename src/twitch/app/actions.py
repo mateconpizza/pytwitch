@@ -1,14 +1,15 @@
 from __future__ import annotations
 
-import json
 import logging
 import webbrowser
-from dataclasses import asdict
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
+from twitch.options import Dev
+from twitch.options import DevAction
 from twitch.options import MenuNavigation
+from twitch.options import MenuResult
 from twitch.player import Player
 from twitch.player import play_stream
 
@@ -27,11 +28,11 @@ class Actions:
         self.content = content
         self.player_args = player_args
 
-    async def play(self, item):
+    async def play(self, item) -> MenuResult:
         play_stream(item.url, Player.MPV, extra_args=self.player_args)
         return MenuNavigation.BACK
 
-    async def open_chat(self, item):
+    async def open_chat(self, item) -> MenuResult:
         if not item.live:
             err = f'item {item.name!s} must be online'
             raise ChannelOfflineError(err)
@@ -39,18 +40,38 @@ class Actions:
         webbrowser.open_new_tab(item.chat)
         return MenuNavigation.BACK
 
-    async def open_channel(self, item):
+    async def open_channel(self, item) -> MenuResult:
         webbrowser.open_new_tab(item.url)
         return MenuNavigation.BACK
 
-    async def save(self, item):
-        await self.content.save_local(item)
+    async def follow_channel(self, item) -> MenuResult:
+        await self.content.local.channels.follow(item)
         return MenuNavigation.BACK
 
-    async def remove(self, item):
-        await self.content.remove_local(item)
+    async def unfollow_channel(self, item) -> MenuResult:
+        await self.content.local.channels.unfollow(item.user_id)
         return MenuNavigation.BACK
 
-    async def print_item(self, item):
-        print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))  # noqa: T201
+    async def follow_game(self, item) -> MenuResult:
+        await self.content.local.games.follow(item)
+        return MenuNavigation.BACK
+
+    async def unfollow_game(self, game_id: str) -> MenuResult:
+        await self.content.local.games.unfollow(game_id)
+        return MenuNavigation.BACK
+
+    async def print_item(self, item) -> MenuResult:
+        Dev.run(DevAction.PRINT_JSON, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def print_type(self, item) -> MenuResult:
+        Dev.run(DevAction.PRINT_TYPE, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def save_as_json(self, item) -> MenuResult:
+        Dev.run(DevAction.SAVE_JSON, {item.name: item})
+        return MenuNavigation.BACK
+
+    async def save_as_json_with_date(self, item) -> MenuResult:
+        Dev.run(DevAction.SAVE_JSON_DATE, {item.name: item})
         return MenuNavigation.BACK

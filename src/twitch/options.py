@@ -16,12 +16,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import models
 from twitch.api_test import FIXTURES
-from twitch.constants import LIVE_ICON
 from twitch.models import EXCLUDED_FIELDS
 
 if TYPE_CHECKING:
@@ -43,18 +43,25 @@ class StreamAction(StrEnum):
     VIDEOS = 'videos'
     INFO = 'info'
     CHAT = 'chat'
-    SAVE = 'save'
-    DEL = 'del'
+    FOLLOW = 'follow'
+    UNFOLLOW = 'unfollow'
+    GAME = 'game'
     QUIT = 'quit'
     OPEN = 'open'
-    PRINT = 'print'
     BACK = 'back'
+
+
+class MediaAction(StrEnum):
+    CLIPS = 'clips'
+    VIDEOS = 'videos'
+    INFO = 'info'
 
 
 class BrowseAction(StrEnum):
     STREAMS = 'streams'
     CHANNELS = 'channels'
     CHANNELS_AND_STREAMS = 'channels_streams'
+    GAMES = 'games'
     TOP_STREAMS = 'top_streams'
     TOP_GAMES = 'top_games'
     QUERY_CHANNEL = 'search_channel'
@@ -70,36 +77,51 @@ class AccountAction(StrEnum):
     BACK = 'back'
 
 
-@dataclass(frozen=True, slots=True)
-class MenuEntry:
-    label: str
-    value: str
+class DevAction(StrEnum):
+    SEP = '-------'
+    SAVE_JSON = 'save-as-json'
+    SAVE_JSON_DATE = 'save-as-json-with-date'
+    PRINT_JSON = 'print-as-json'
+    PRINT_TYPE = 'print-type'
+
+    @property
+    def display(self) -> tuple[str, str, ColorName]:
+        return {
+            self.SEP: ('-', '---------', ColorName.DARK_CYAN),
+            self.SAVE_JSON: ('↓', 'SAVE JSON', ColorName.DARK_CYAN),
+            self.SAVE_JSON_DATE: ('↓', 'SAVE JSON + DATE', ColorName.DARK_CYAN),
+            self.PRINT_JSON: ('≡', 'PRINT JSON', ColorName.GREEN),
+            self.PRINT_TYPE: ('≡', 'PRINT TYPE', ColorName.GREEN),
+        }[self]
 
 
 @dataclass(frozen=True, slots=True)
 class MenuOption:
-    action: StreamAction | BrowseAction | AccountAction
+    action: StreamAction | BrowseAction | AccountAction | DevAction
     label: str
     description: str
+    label_color: ColorName = ColorName.CYAN
+    desc_color: ColorName = ColorName.YELLOW
 
 
 STREAM_OPTIONS = (
     MenuOption(StreamAction.PLAY, 'Play', 'play stream with mpv'),
-    MenuOption(StreamAction.CLIPS, 'Clips', "show stream's clips"),
-    MenuOption(StreamAction.VIDEOS, 'Videos', "show stream's videos"),
-    MenuOption(StreamAction.INFO, 'Info', 'stream information'),
-    MenuOption(StreamAction.OPEN, 'Open', 'open channel in the browser'),
-    MenuOption(StreamAction.SAVE, 'Save', 'save channel as local'),
-    MenuOption(StreamAction.DEL, 'Delete', 'delete local channel'),
-    MenuOption(StreamAction.CHAT, 'Chat', 'launch chat'),
-    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu'),
-    MenuOption(StreamAction.PRINT, 'Print', 'pretty print item'),
-    MenuOption(StreamAction.QUIT, 'Quit', 'quit'),
+    MenuOption(StreamAction.GAME, 'Game', 'browse streams from this game'),
+    MenuOption(StreamAction.CLIPS, 'Clips', 'browse clips from this channel'),
+    MenuOption(StreamAction.VIDEOS, 'Videos', 'browse videos from this channel'),
+    MenuOption(StreamAction.INFO, 'Info', 'show stream and channel details'),
+    MenuOption(StreamAction.OPEN, 'Open', 'open channel page in browser'),
+    MenuOption(StreamAction.FOLLOW, 'Follow', 'save channel to local list', ColorName.GREEN),
+    MenuOption(StreamAction.UNFOLLOW, 'Unfollow', 'remove channel from local list', ColorName.DARK_RED),
+    MenuOption(StreamAction.CHAT, 'Chat', 'open channel chat in browser'),
+    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
+    MenuOption(StreamAction.QUIT, 'Quit', 'exit app', ColorName.LIGHT_GREY),
 )
 
 
 BROWSE_OPTIONS = (
     MenuOption(BrowseAction.STREAMS, 'Followed Streams', 'show live streams from followed channels'),
+    MenuOption(BrowseAction.GAMES, 'Followed Games', 'show games with their live streams'),
     MenuOption(BrowseAction.CHANNELS, 'Followed Channels', 'show all channels you follow'),
     MenuOption(BrowseAction.CHANNELS_AND_STREAMS, 'Channels and Streams', 'show channels with their live status'),
     MenuOption(BrowseAction.LOCAL_CHANNELS, 'Local Channels', 'show channels saved locally'),
@@ -112,31 +134,35 @@ BROWSE_OPTIONS = (
 
 
 ACCOUNT_OPTIONS = (
-    MenuOption(
-        AccountAction.SHOW,
-        'Information',
-        'view connected account and authorization details',
-    ),
-    MenuOption(AccountAction.CONNECT, 'Connect ', 'authorize your Twitch account'),
-    MenuOption(AccountAction.DISCONNECT, 'Disconnect ', 'remove your saved account authorization'),
-    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu'),
+    MenuOption(AccountAction.SHOW, 'Information', 'view connected account and authorization details'),
+    MenuOption(AccountAction.CONNECT, 'Connect', 'authorize your Twitch account', ColorName.GREEN),
+    MenuOption(AccountAction.DISCONNECT, 'Disconnect', 'remove your saved account authorization', ColorName.RED),
+    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
+)
+
+DEV_OPTIONS = (
+    MenuOption(DevAction.SEP, DevAction.SEP, '', ColorName.GREY),
+    MenuOption(DevAction.PRINT_JSON, 'Print', 'print as JSON', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.PRINT_TYPE, 'TYPE', 'print type', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.SAVE_JSON, 'JSON', 'save as JSON', ColorName.DARK_YELLOW),
+    MenuOption(DevAction.SAVE_JSON_DATE, 'JSON', 'save as JSON with date', ColorName.DARK_YELLOW),
 )
 
 
-def format_option(option: MenuOption, *, padding: int = 8, markup: bool = False, ansi: bool = False) -> str:
+def format_option(opt: MenuOption, *, padding: int = 8, markup: bool = False, ansi: bool = False) -> str:
     label = PangoSpan(
-        f'{option.label:<{padding}}',
-        weight='bold',
-        foreground=Color.cyan(),
-        fg_ansi='cyan',
+        f'{opt.label:<{padding}}',
+        weight=PangoMarkup.Weight.BOLD,
+        foreground=opt.label_color.hex,
+        fg_ansi=opt.label_color,
         markup=markup,
         ansi=ansi,
     )
 
     description = PangoSpan(
-        option.description,
-        foreground=Color.yellow(),
-        fg_ansi='yellow',
+        opt.description,
+        foreground=opt.desc_color.hex,
+        fg_ansi=opt.desc_color,
         markup=markup,
         ansi=ansi,
     )
@@ -144,10 +170,42 @@ def format_option(option: MenuOption, *, padding: int = 8, markup: bool = False,
     return f'  {label}  {description}'
 
 
-class DevAction(StrEnum):
-    SAVE_JSON = 'save-as-json'
-    SAVE_JSON_DATE = 'save-as-json-with-date'
-    PRINT_JSON = 'print-as-json'
+class FollowAction(StrEnum):
+    FOLLOW = 'FOLLOW'
+    UNFOLLOW = 'UNFOLLOW'
+
+
+@dataclass(frozen=True, slots=True)
+class FollowMenuOption:
+    action: FollowAction
+    markup: bool
+    ansi: bool
+
+    def __str__(self) -> str:
+        symbol, color = {
+            FollowAction.FOLLOW: ('+', ColorName.GREEN),
+            FollowAction.UNFOLLOW: ('-', ColorName.RED),
+        }[self.action]
+
+        icon = PangoSpan(
+            symbol,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        label = PangoSpan(
+            self.action.value,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        return f'{icon} {label}'
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,33 +215,36 @@ class DevOption:
     ansi: bool
 
     def __str__(self) -> str:
-        d = PangoSpan(
-            'dev',
-            foreground=Color.yellow(),
-            fg_ansi='yellow',
-            weight='bold',
-            size='large',
-            markup=self.markup,
-            ansi=self.ansi,
-        )
-        a = PangoSpan(
-            self.action,
-            foreground=Color.dark_cyan(),
-            fg_ansi='dark_cyan',
-            weight='bold',
-            size='large',
+        symbol, label, color = self.action.display
+
+        dev = PangoSpan(
+            'DEV',
+            foreground=ColorName.YELLOW.hex,
+            fg_ansi=ColorName.YELLOW,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )
         icon = PangoSpan(
-            LIVE_ICON,
-            foreground='orange',
-            fg_ansi='yellow',
-            size='large',
+            symbol,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )
-        return f'{d} {icon} {a}'
+        action = PangoSpan(
+            label,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        return f'{dev} {icon} {action}'
 
 
 def random_string(length: int) -> str:
@@ -222,6 +283,9 @@ class Dev(dict[str, DevOption]):
                 print('saved at:', filename)  # noqa: T201
             case DevAction.PRINT_JSON:
                 print(text)  # noqa: T201
+            case DevAction.PRINT_TYPE:
+                for key, value in items.items():
+                    print(f'{key:<22}: {type(value).__module__}.{type(value).__qualname__}')  # noqa: T201
 
 
 def ask_filename() -> Path:

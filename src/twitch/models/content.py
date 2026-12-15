@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from pydantic.dataclasses import dataclass
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
@@ -53,9 +54,9 @@ class FollowedContentClip:
         return str(
             PangoSpan(
                 title,
-                size='medium',
-                foreground=Color.white(),
-                fg_ansi='white',
+                size=PangoMarkup.Size.MEDIUM,
+                foreground=ColorName.WHITE.hex,
+                fg_ansi=ColorName.WHITE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -67,10 +68,10 @@ class FollowedContentClip:
         return str(
             PangoSpan(
                 viewers,
-                size='medium',
-                weight='light',
-                foreground=Color.red(),
-                fg_ansi='red',
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.LIGHT,
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -82,10 +83,10 @@ class FollowedContentClip:
         return str(
             PangoSpan(
                 duration,
-                size='medium',
-                weight='light',
-                foreground='orange',
-                fg_ansi='yellow',
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.LIGHT,
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -93,18 +94,26 @@ class FollowedContentClip:
 
     @property
     def item_id(self) -> str:
-        return str(PangoSpan(self.key, foreground=Color.grey(), fg_ansi='grey', markup=self.markup, ansi=self.ansi))
+        return str(
+            PangoSpan(
+                self.key,
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                markup=self.markup,
+                ansi=self.ansi,
+            )
+        )
 
     @property
     def created_date(self) -> str:
         return str(
             PangoSpan(
                 fmt.date(self.created_at),
-                size='medium',
-                foreground='orange',
-                fg_ansi='yellow',
-                weight='bold',
-                font_variant='all-small-caps',
+                size=PangoMarkup.Size.MEDIUM,
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
+                weight=PangoMarkup.Weight.BOLD,
+                font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -153,9 +162,9 @@ class FollowedContentVideo:
         return str(
             PangoSpan(
                 title,
-                size='medium',
-                foreground='grey',
-                fg_ansi='white',
+                size=PangoMarkup.Size.MEDIUM,
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.WHITE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -167,10 +176,10 @@ class FollowedContentVideo:
         return str(
             PangoSpan(
                 viewers,
-                size='medium',
-                weight='light',
-                foreground=Color.red(),
-                fg_ansi='red',
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.LIGHT,
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -181,10 +190,10 @@ class FollowedContentVideo:
         return str(
             PangoSpan(
                 self.duration,
-                size='medium',
-                weight='light',
-                fg_ansi='yellow',
-                foreground='orange',
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.LIGHT,
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -195,9 +204,9 @@ class FollowedContentVideo:
         return str(
             PangoSpan(
                 self.key,
-                size='small',
-                foreground='grey',
-                fg_ansi='grey',
+                size=PangoMarkup.Size.SMALL,
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -208,11 +217,11 @@ class FollowedContentVideo:
         return str(
             PangoSpan(
                 fmt.date(self.created_at),
-                size='medium',
-                weight='bold',
-                foreground='orange',
-                fg_ansi='yellow',
-                font_variant='all-small-caps',
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
+                font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
                 markup=self.markup,
                 ansi=self.ansi,
             )

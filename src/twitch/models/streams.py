@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from pydantic.dataclasses import dataclass
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
@@ -49,9 +50,9 @@ class FollowedStream:
         return str(
             PangoSpan(
                 title,
-                size='medium',
-                foreground='grey',
-                fg_ansi='white',
+                size=PangoMarkup.Size.MEDIUM,
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.WHITE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -64,10 +65,10 @@ class FollowedStream:
             PangoSpan(
                 f'({since})',
                 sub=True,
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='x-large',
-                style='italic',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.X_LARGE,
+                style=PangoMarkup.FontStyle.ITALIC,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -78,9 +79,9 @@ class FollowedStream:
         return str(
             PangoSpan(
                 LIVE_ICON,
-                foreground=Color.red(),
-                fg_ansi='red',
-                size='large',
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
+                size=PangoMarkup.FontSize.LARGE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -92,10 +93,10 @@ class FollowedStream:
         return str(
             PangoSpan(
                 viewers,
-                size='medium',
-                weight='bold',
-                foreground=Color.red(),
-                fg_ansi='red',
+                size=PangoMarkup.FontSize.MEDIUM,
+                weight=PangoMarkup.FontWeight.BOLD,
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -111,11 +112,11 @@ class FollowedStream:
         return str(
             PangoSpan(
                 game,
-                foreground='orange',
-                fg_ansi='yellow',
-                weight='bold',
-                size='medium',
-                font_variant='all-small-caps',
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
+                weight=PangoMarkup.Weight.BOLD,
+                size=PangoMarkup.Size.MEDIUM,
+                font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -129,10 +130,10 @@ class FollowedStream:
         user = str(
             PangoSpan(
                 self.name,
-                weight='bold',
-                foreground=Color.cyan(),
-                fg_ansi='cyan',
-                size='large',
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.CYAN.hex,
+                fg_ansi=ColorName.CYAN,
+                size=PangoMarkup.Size.LARGE,
                 markup=self.markup,
                 ansi=self.ansi,
             )

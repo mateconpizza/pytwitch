@@ -16,12 +16,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import models
 from twitch.api_test import FIXTURES
-from twitch.constants import LIVE_ICON
 from twitch.models import EXCLUDED_FIELDS
 
 if TYPE_CHECKING:
@@ -72,17 +72,31 @@ class AccountAction(StrEnum):
     BACK = 'back'
 
 
-@dataclass(frozen=True, slots=True)
-class MenuEntry:
-    label: str
-    value: str
+class DevAction(StrEnum):
+    SEP = '-------'
+    SAVE_JSON = 'save-as-json'
+    SAVE_JSON_DATE = 'save-as-json-with-date'
+    PRINT_JSON = 'print-as-json'
+    PRINT_TYPE = 'print-type'
+
+    @property
+    def display(self) -> tuple[str, str, ColorName]:
+        return {
+            self.SEP: ('-', '---------', ColorName.DARK_CYAN),
+            self.SAVE_JSON: ('↓', 'SAVE JSON', ColorName.DARK_CYAN),
+            self.SAVE_JSON_DATE: ('↓', 'SAVE JSON + DATE', ColorName.DARK_CYAN),
+            self.PRINT_JSON: ('≡', 'PRINT JSON', ColorName.GREEN),
+            self.PRINT_TYPE: ('≡', 'PRINT TYPE', ColorName.GREEN),
+        }[self]
 
 
 @dataclass(frozen=True, slots=True)
 class MenuOption:
-    action: StreamAction | BrowseAction | AccountAction
+    action: StreamAction | BrowseAction | AccountAction | DevAction
     label: str
     description: str
+    label_color: ColorName = ColorName.CYAN
+    desc_color: ColorName = ColorName.YELLOW
 
 
 STREAM_OPTIONS = (
@@ -127,20 +141,20 @@ ACCOUNT_OPTIONS = (
 )
 
 
-def format_option(option: MenuOption, *, padding: int = 8, markup: bool = False, ansi: bool = False) -> str:
+def format_option(opt: MenuOption, *, padding: int = 8, markup: bool = False, ansi: bool = False) -> str:
     label = PangoSpan(
-        f'{option.label:<{padding}}',
-        weight='bold',
-        foreground=Color.cyan(),
-        fg_ansi='cyan',
+        f'{opt.label:<{padding}}',
+        weight=PangoMarkup.Weight.BOLD,
+        foreground=opt.label_color.hex,
+        fg_ansi=opt.label_color,
         markup=markup,
         ansi=ansi,
     )
 
     description = PangoSpan(
-        option.description,
-        foreground=Color.yellow(),
-        fg_ansi='yellow',
+        opt.description,
+        foreground=opt.desc_color.hex,
+        fg_ansi=opt.desc_color,
         markup=markup,
         ansi=ansi,
     )
@@ -148,10 +162,42 @@ def format_option(option: MenuOption, *, padding: int = 8, markup: bool = False,
     return f'  {label}  {description}'
 
 
-class DevAction(StrEnum):
-    SAVE_JSON = 'save-as-json'
-    SAVE_JSON_DATE = 'save-as-json-with-date'
-    PRINT_JSON = 'print-as-json'
+class FollowAction(StrEnum):
+    FOLLOW = 'FOLLOW'
+    UNFOLLOW = 'UNFOLLOW'
+
+
+@dataclass(frozen=True, slots=True)
+class FollowMenuOption:
+    action: FollowAction
+    markup: bool
+    ansi: bool
+
+    def __str__(self) -> str:
+        symbol, color = {
+            FollowAction.FOLLOW: ('+', ColorName.GREEN),
+            FollowAction.UNFOLLOW: ('-', ColorName.RED),
+        }[self.action]
+
+        icon = PangoSpan(
+            symbol,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        label = PangoSpan(
+            self.action.value,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        return f'{icon} {label}'
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,33 +207,36 @@ class DevOption:
     ansi: bool
 
     def __str__(self) -> str:
-        d = PangoSpan(
-            'dev',
-            foreground=Color.yellow(),
-            fg_ansi='yellow',
-            weight='bold',
-            size='large',
-            markup=self.markup,
-            ansi=self.ansi,
-        )
-        a = PangoSpan(
-            self.action,
-            foreground=Color.dark_cyan(),
-            fg_ansi='dark_cyan',
-            weight='bold',
-            size='large',
+        symbol, label, color = self.action.display
+
+        dev = PangoSpan(
+            'DEV',
+            foreground=ColorName.YELLOW.hex,
+            fg_ansi=ColorName.YELLOW,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )
         icon = PangoSpan(
-            LIVE_ICON,
-            foreground='orange',
-            fg_ansi='yellow',
-            size='large',
+            symbol,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )
-        return f'{d} {icon} {a}'
+        action = PangoSpan(
+            label,
+            foreground=color.hex,
+            fg_ansi=color,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+            ansi=self.ansi,
+        )
+        return f'{dev} {icon} {action}'
 
 
 def random_string(length: int) -> str:

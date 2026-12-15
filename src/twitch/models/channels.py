@@ -1,9 +1,10 @@
-# channels.py
+# twitch/models/channels.py
 
 from __future__ import annotations
 
 from pydantic.dataclasses import dataclass
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
@@ -45,12 +46,17 @@ class FollowedChannelInfo:
         return self.broadcaster_id
 
     def __str__(self) -> str:
-        user = PangoSpan(self.name, weight='bold', size='large', markup=self.markup)
+        user = PangoSpan(
+            self.name,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            markup=self.markup,
+        )
         offline = PangoSpan(
             'Offline',
-            foreground=Color.grey(),
-            fg_ansi='grey',
-            size='x-large',
+            foreground=ColorName.GREY.hex,
+            fg_ansi=ColorName.GREY,
+            size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
             markup=self.markup,
@@ -65,16 +71,16 @@ class FollowedChannelInfo:
     @property
     def category(self) -> str:
         game = fmt.sanitize(self.game_name)
-        return str(PangoSpan(game, size='large', markup=self.markup))
+        return str(PangoSpan(game, size=PangoMarkup.Size.LARGE, markup=self.markup))
 
     @property
     def offline_icon(self) -> str:
         return str(
             PangoSpan(
                 LIVE_ICON,
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='large',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.LARGE,
                 alpha='50%',
                 markup=self.markup,
                 ansi=self.ansi,
@@ -118,9 +124,9 @@ class FollowedChannel:
         return str(
             PangoSpan(
                 LIVE_ICON,
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='large',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.LARGE,
                 alpha='50%',
                 markup=self.markup,
                 ansi=self.ansi,
@@ -181,9 +187,9 @@ class Channel:
         return str(
             PangoSpan(
                 LIVE_ICON,
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='large',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.LARGE,
                 alpha='50%',
                 markup=self.markup,
                 ansi=self.ansi,
@@ -195,9 +201,9 @@ class Channel:
         return str(
             PangoSpan(
                 'offline',
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='x-large',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.X_LARGE,
                 sub=True,
                 alpha='45%',
                 markup=self.markup,
@@ -210,9 +216,9 @@ class Channel:
         return str(
             PangoSpan(
                 LIVE_ICON,
-                foreground=Color.red(),
-                fg_ansi='red',
-                size='large',
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
+                size=PangoMarkup.Size.LARGE,
                 alpha='100%',
                 markup=self.markup,
                 ansi=self.ansi,
@@ -224,9 +230,9 @@ class Channel:
         return str(
             PangoSpan(
                 'online',
-                foreground=Color.red(),
-                fg_ansi='red',
-                size='x-large',
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
+                size=PangoMarkup.Size.X_LARGE,
                 sub=True,
                 alpha='100%',
                 markup=self.markup,
@@ -243,15 +249,15 @@ class Channel:
         return self.online_str if self.is_live else self.offline_str
 
     def category(self) -> str:
-        foreground = Color.yellow() if self.is_live else Color.grey()
-        fg_ansi = 'yellow' if self.is_live else 'white'
+        foreground = ColorName.YELLOW.hex if self.is_live else ColorName.GREY.hex
+        fg_ansi = ColorName.YELLOW if self.is_live else ColorName.WHITE
         game = fmt.sanitize(self.game_name)
         return str(
             PangoSpan(
                 game,
                 foreground=foreground,
                 fg_ansi=fg_ansi,
-                size='x-large',
+                size=PangoMarkup.Size.X_LARGE,
                 sub=True,
                 markup=self.markup,
                 ansi=self.ansi,
@@ -265,9 +271,9 @@ class Channel:
     def __str__(self) -> str:
         name = PangoSpan(
             self.display_name,
-            fg_ansi='green' if self.is_live else 'white',
-            weight='bold',
-            size='large',
+            fg_ansi=ColorName.GREEN if self.is_live else ColorName.WHITE,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )
@@ -300,9 +306,9 @@ class ChannelInfo:
     def icon_off(self) -> PangoSpan:
         return PangoSpan(
             LIVE_ICON,
-            foreground='grey',
-            fg_ansi='grey',
-            size='small',
+            foreground=ColorName.GREY.hex,
+            fg_ansi=ColorName.GREY,
+            size=PangoMarkup.Size.SMALL,
             alpha='50%',
             markup=self.markup,
             ansi=self.ansi,
@@ -317,11 +323,11 @@ class ChannelInfo:
         return str(
             PangoSpan(
                 'offline',
-                font_variant='small-caps',
-                weight='bold',
-                foreground='grey',
-                fg_ansi='grey',
-                size='medium',
+                font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.MEDIUM,
                 alpha='85%',
                 markup=self.markup,
                 ansi=self.ansi,
@@ -331,9 +337,9 @@ class ChannelInfo:
     def __str__(self) -> str:
         user = PangoSpan(
             self.name,
-            weight='bold',
-            fg_ansi='white',
-            size='large',
+            weight=PangoMarkup.Weight.BOLD,
+            fg_ansi=ColorName.WHITE,
+            size=PangoMarkup.Size.LARGE,
             markup=self.markup,
             ansi=self.ansi,
         )

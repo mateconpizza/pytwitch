@@ -53,7 +53,7 @@ class Content:
         return items, f'> Showing ({len(items)}) streams'
 
     async def channels(self):
-        return await self._cached('followed-channels', self._load_channels, 300)
+        return await self._cached('followed-channels', self._load_channels, TTL_LONG)
 
     async def is_followed(self, user_id) -> bool:
         channels, _ = await self.channels()
@@ -80,7 +80,7 @@ class Content:
     # per channel
 
     async def clips(self, item):
-        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), 300)
+        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONG)
 
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
@@ -91,7 +91,7 @@ class Content:
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
 
     async def videos(self, item):
-        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), 300)
+        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), TTL_LONG)
 
     async def _load_videos(self, item):
         videos = await self.fetch.videos(item.user_id, self.markup, self.ansi)

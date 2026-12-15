@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping  # noqa: TC003
 
 from pydantic.dataclasses import dataclass
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
@@ -49,11 +50,11 @@ class Category:
         return str(
             PangoSpan(
                 f'{fmt.number(self.total_viewers())} viewers',
-                font_variant='small-caps',
-                size='small',
-                weight='bold',
-                foreground=Color.yellow(),
-                fg_ansi='yellow',
+                font_variant=PangoMarkup.FontVariant.SMALL_CAPS,
+                size=PangoMarkup.Size.SMALL,
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.YELLOW.hex,
+                fg_ansi=ColorName.YELLOW,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -68,10 +69,10 @@ class Category:
         return str(
             PangoSpan(
                 live,
-                foreground=Color.red(),
-                fg_ansi='red',
-                size='medium',
-                weight='heavy',
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
+                size=PangoMarkup.Size.MEDIUM,
+                weight=PangoMarkup.Weight.HEAVY,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -81,9 +82,9 @@ class Category:
         return str(
             PangoSpan(
                 f'{LIVE_ICON} Offline',
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='x-large',
+                foreground=ColorName.GREY.hex,
+                fg_ansi=ColorName.GREY,
+                size=PangoMarkup.Size.X_LARGE,
                 sub=True,
                 alpha='45%',
                 markup=self.markup,
@@ -94,7 +95,16 @@ class Category:
     @property
     def name_fmt(self) -> str:
         name = fmt.sanitize(self.name)
-        return str(PangoSpan(name, weight='bold', size='large', fg_ansi='cyan', markup=self.markup, ansi=self.ansi))
+        return str(
+            PangoSpan(
+                name,
+                weight=PangoMarkup.Weight.BOLD,
+                size=PangoMarkup.Size.LARGE,
+                fg_ansi=ColorName.CYAN,
+                markup=self.markup,
+                ansi=self.ansi,
+            )
+        )
 
     def online_str(self) -> str:
         return f'{self.name_fmt} {self.online_fmt} {self.viewers_fmt()}'
@@ -118,7 +128,15 @@ class Game:
     @property
     def name_str(self) -> str:
         name = fmt.sanitize(self.name)
-        return str(PangoSpan(name, weight='bold', size='medium', markup=self.markup, ansi=self.ansi))
+        return str(
+            PangoSpan(
+                name,
+                weight=PangoMarkup.Weight.BOLD,
+                size=PangoMarkup.Size.MEDIUM,
+                markup=self.markup,
+                ansi=self.ansi,
+            )
+        )
 
     def __str__(self) -> str:
-        return f'{self.name_str}'
+        return self.name_str

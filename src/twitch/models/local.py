@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 from typing import Protocol
 
-from pyselector.colors import Color
+from pyselector.colors import ColorName
+from pyselector.markup import PangoMarkup
 from pyselector.markup import PangoSpan
 
 from twitch import fmt
@@ -61,12 +62,13 @@ class LocalFollowed:
 
     @property
     def icon(self) -> str:
+        color = ColorName.RED if self.live else ColorName.GREY
         return str(
             PangoSpan(
                 LIVE_ICON_LOCAL,
-                foreground=Color.red() if self.live else Color.grey(),
-                fg_ansi='red' if self.live else 'grey',
-                size='large',
+                foreground=color.hex,
+                fg_ansi=color,
+                size=PangoMarkup.Size.MEDIUM,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -76,9 +78,9 @@ class LocalFollowed:
         return str(
             PangoSpan(
                 'offline',
-                foreground=Color.grey(),
-                fg_ansi='grey',
-                size='x-large',
+                foreground=ColorName.LIGHT_GREY.hex,
+                fg_ansi=ColorName.LIGHT_GREY,
+                size=PangoMarkup.Size.X_LARGE,
                 sub=True,
                 alpha='45%',
                 markup=self.markup,
@@ -90,10 +92,10 @@ class LocalFollowed:
         user = str(
             PangoSpan(
                 self.broadcaster_name,
-                weight='bold',
-                foreground=Color.white(),
-                fg_ansi='white',
-                size='large',
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.WHITE.hex,
+                fg_ansi=ColorName.WHITE,
+                size=PangoMarkup.Size.LARGE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -108,9 +110,9 @@ class LocalStreamFollowed(FollowedStream):
         return str(
             PangoSpan(
                 LIVE_ICON_LOCAL,
-                foreground=Color.red(),
-                fg_ansi='red',
-                size='large' if self.live else 'small',
+                foreground=ColorName.RED.hex,
+                fg_ansi=ColorName.RED,
+                size=PangoMarkup.Size.LARGE if self.live else PangoMarkup.Size.SMALL,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -120,10 +122,10 @@ class LocalStreamFollowed(FollowedStream):
         user = str(
             PangoSpan(
                 self.name,
-                weight='bold',
-                foreground=Color.dark_blue(),
-                fg_ansi='dark_blue',
-                size='large',
+                weight=PangoMarkup.Weight.BOLD,
+                foreground=ColorName.DARK_BLUE.hex,
+                fg_ansi=ColorName.DARK_BLUE,
+                size=PangoMarkup.Size.LARGE,
                 markup=self.markup,
                 ansi=self.ansi,
             )
@@ -143,10 +145,10 @@ class LocalGameFollowed(Game):
         return str(
             PangoSpan(
                 name,
-                foreground=Color.dark_blue(),
-                fg_ansi='dark_blue',
-                weight='bold',
-                size='medium',
+                foreground=ColorName.DARK_BLUE.hex,
+                fg_ansi=ColorName.DARK_BLUE,
+                weight=PangoMarkup.Weight.BOLD,
+                size=PangoMarkup.Size.MEDIUM,
                 markup=self.markup,
                 ansi=self.ansi,
             )

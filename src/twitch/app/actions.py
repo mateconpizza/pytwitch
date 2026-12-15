@@ -9,6 +9,7 @@ from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
 from twitch.options import MenuNavigation
+from twitch.options import MenuResult
 from twitch.player import Player
 from twitch.player import play_stream
 
@@ -27,11 +28,11 @@ class Actions:
         self.content = content
         self.player_args = player_args
 
-    async def play(self, item):
+    async def play(self, item) -> MenuResult:
         play_stream(item.url, Player.MPV, extra_args=self.player_args)
         return MenuNavigation.BACK
 
-    async def open_chat(self, item):
+    async def open_chat(self, item) -> MenuResult:
         if not item.live:
             err = f'item {item.name!s} must be online'
             raise ChannelOfflineError(err)
@@ -39,18 +40,26 @@ class Actions:
         webbrowser.open_new_tab(item.chat)
         return MenuNavigation.BACK
 
-    async def open_channel(self, item):
+    async def open_channel(self, item) -> MenuResult:
         webbrowser.open_new_tab(item.url)
         return MenuNavigation.BACK
 
-    async def save(self, item):
-        await self.content.save_local(item)
+    async def follow_channel(self, item) -> MenuResult:
+        await self.content.local.channels.follow(item)
         return MenuNavigation.BACK
 
-    async def remove(self, item):
-        await self.content.remove_local(item)
+    async def unfollow_channel(self, item) -> MenuResult:
+        await self.content.local.channels.unfollow(item.user_id)
         return MenuNavigation.BACK
 
-    async def print_item(self, item):
+    async def follow_game(self, item) -> MenuResult:
+        await self.content.local.games.follow(item)
+        return MenuNavigation.BACK
+
+    async def unfollow_game(self, game_id: str) -> MenuResult:
+        await self.content.local.games.unfollow(game_id)
+        return MenuNavigation.BACK
+
+    async def print_item(self, item) -> MenuResult:
         print(json.dumps(asdict(item), indent=2, sort_keys=True, ensure_ascii=False))  # noqa: T201
         return MenuNavigation.BACK

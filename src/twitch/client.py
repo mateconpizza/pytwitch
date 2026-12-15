@@ -21,6 +21,7 @@ from twitch.models.channels import FollowedChannelInfo
 from twitch.models.content import FollowedContentClip
 from twitch.models.content import FollowedContentVideo
 from twitch.models.local import LocalFollowed
+from twitch.models.local import LocalGameFollowed
 from twitch.models.local import LocalStreamFollowed
 from twitch.models.streams import FollowedStream
 
@@ -40,15 +41,16 @@ class Item(Protocol):
     game_name: str
 
 
-def create_categories(streams_data: list[list[dict[str, Any]]], markup: bool, ansi: bool) -> dict[str, Category]:
+async def create_categories(streams_data: list[list[dict[str, Any]]], markup: bool, ansi: bool) -> dict[str, Category]:
     categories: dict[str, Category] = {}
     for cat_data in streams_data:
         if len(cat_data) == 0:
             continue
         cat_name = cat_data[0]['game_name']
+        cat_id = cat_data[0]['game_id']
         streams = (FollowedStream(**c, markup=markup, ansi=ansi) for c in cat_data)
         all_streams = {s.name: s for s in streams}
-        category = Category(name=cat_name, channels=all_streams, markup=markup, ansi=ansi)
+        category = Category(id=cat_id, name=cat_name, channels=all_streams, markup=markup, ansi=ansi)
         viewers = category.total_viewers_fmt()
         logger.info(f"game '{cat_name}' has {category.channels_live()} streams with {viewers} viewers")
         categories[cat_name] = category
@@ -112,6 +114,12 @@ class Fetcher:
         return (LocalFollowed(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
+    async def local_games(
+        self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
+    ) -> Iterable[LocalGameFollowed]:
+        return (LocalGameFollowed(**item, markup=markup, ansi=ansi) for item in data)
+
+    @astimeit
     @spinner('Fetching videos...')
     @fake_delay(0.7)
     async def videos(self, user_id: str, markup: bool = False, ansi: bool = False) -> Iterable[FollowedContentVideo]:
@@ -139,6 +147,13 @@ class Fetcher:
     async def games_by_query(self, query: str, markup: bool = False, ansi: bool = False) -> Iterable[Game]:
         data = await self.api.content.search_categories(query)
         return (Game(**item, markup=markup, ansi=ansi) for item in data)
+
+    @fake_delay(0.5)
+    async def game_by_id(self, game_id: str, markup: bool = False, ansi: bool = False) -> Game | None:
+        data = await self.api.content.get_games_info([game_id])
+        if not data:
+            return None
+        return Game(**data[0], markup=markup, ansi=ansi)
 
     @astimeit
     @spinner('Fetching channels by query...')
@@ -169,7 +184,17 @@ class Fetcher:
         max_games, max_streams = (30, 35)
         top_games = await self.top_games(max_games, markup, ansi)
         games_streams_data = await self._top_games_streams_data(top_games, max_games, max_streams)
-        return create_categories(games_streams_data, markup, ansi)
+        return await create_categories(games_streams_data, markup, ansi)
+
+    @astimeit
+    @spinner('Fetching live streams...')
+    @fake_delay(0.5)
+    async def local_games_with_streams(
+        self, games: Iterator[Game], markup: bool = False, ansi: bool = False
+    ) -> Mapping[str, Category]:
+        max_games, max_streams = (30, 35)
+        games_streams_data = await self._top_games_streams_data(games, max_games, max_streams)
+        return await create_categories(games_streams_data, markup, ansi)
 
     @astimeit
     async def _top_games_streams_data(

@@ -39,6 +39,7 @@ MenuResult = int | MenuNavigation
 
 class StreamAction(StrEnum):
     PLAY = 'play'
+    GAME = 'game'
     CLIPS = 'clips'
     VIDEOS = 'videos'
     INFO = 'info'
@@ -55,6 +56,7 @@ class BrowseAction(StrEnum):
     STREAMS = 'streams'
     CHANNELS = 'channels'
     CHANNELS_AND_STREAMS = 'channels_streams'
+    GAMES = 'games'
     TOP_STREAMS = 'top_streams'
     TOP_GAMES = 'top_games'
     QUERY_CHANNEL = 'search_channel'
@@ -85,6 +87,7 @@ class MenuOption:
 
 STREAM_OPTIONS = (
     MenuOption(StreamAction.PLAY, 'Play', 'play stream with mpv'),
+    MenuOption(StreamAction.GAME, 'Game', 'browse streams from this game'),
     MenuOption(StreamAction.CLIPS, 'Clips', "show stream's clips"),
     MenuOption(StreamAction.VIDEOS, 'Videos', "show stream's videos"),
     MenuOption(StreamAction.INFO, 'Info', 'stream information'),
@@ -100,6 +103,7 @@ STREAM_OPTIONS = (
 
 BROWSE_OPTIONS = (
     MenuOption(BrowseAction.STREAMS, 'Followed Streams', 'show live streams from followed channels'),
+    MenuOption(BrowseAction.GAMES, 'Followed Games', 'show games with their live streams'),
     MenuOption(BrowseAction.CHANNELS, 'Followed Channels', 'show all channels you follow'),
     MenuOption(BrowseAction.CHANNELS_AND_STREAMS, 'Channels and Streams', 'show channels with their live status'),
     MenuOption(BrowseAction.LOCAL_CHANNELS, 'Local Channels', 'show channels saved locally'),

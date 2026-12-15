@@ -13,37 +13,45 @@ from twitch.constants import APP_HOME
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from twitch.models.local import LocalFollowed
+    from twitch.models.local import LocalItem
+
 
 log = logging.getLogger(__name__)
 
 LOCALFILE = APP_HOME / 'local.json'
+GAMES = APP_HOME / 'games.json'
+
+
+def games_local_store() -> Store:
+    return Store(file=GAMES)
+
+
+def channel_local_store() -> Store:
+    return Store(file=LOCALFILE)
 
 
 @dataclass
 class Store:
-    file: Path = LOCALFILE
+    file: Path
 
     async def load(self) -> list[dict[str, Any]]:
         return self._read()
 
-    async def add(self, item: LocalFollowed) -> bool:
+    async def add(self, item: LocalItem) -> bool:
         data = self._read()
-        if any(str(c['broadcaster_id']) == str(item.broadcaster_id) for c in data):
-            return False
-
         self._write([*data, item.asdict()])
-        log.info('saved %r (id=%s)', item.broadcaster_name, item.broadcaster_id)
+        log.info('saved %r (id=%s)', item.name, item.id)
         return True
 
-    async def remove(self, broadcaster_id: int) -> bool:
+    async def remove(self, key: str, item_id: str) -> bool:
         data = self._read()
-        kept = [c for c in data if str(c['broadcaster_id']) != str(broadcaster_id)]
+        kept = [item for item in data if str(item.get(key, '')) != str(item_id)]
+
         if len(kept) == len(data):
             return False
 
         self._write(kept)
-        log.info('removed channel id=%s', broadcaster_id)
+        log.info('removed item %s=%s', key, item_id)
         return True
 
     def _read(self) -> list[dict[str, Any]]:

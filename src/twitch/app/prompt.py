@@ -59,7 +59,7 @@ class Prompt:
 
     def with_dev_opts(self, data: Mapping[str, T]) -> dict:
         items = {}
+        items.update(data)
         if self.dev:
             items.update(Dev(self.markup, self.ansi))
-        items.update(data)
         return items

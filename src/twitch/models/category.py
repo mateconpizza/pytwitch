@@ -16,6 +16,7 @@ from twitch.models.streams import FollowedStream  # noqa: TC001
 
 @dataclass
 class Category:
+    id: str
     name: str
     channels: Mapping[str, FollowedStream | FollowedChannelInfo]
     markup: bool = True

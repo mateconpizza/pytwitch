@@ -17,6 +17,7 @@ UserCancel = NewType('UserCancel', int)
 UserConfirms = NewType('UserConfirms', int)
 ActionAborted = NewType('ActionAborted', int)
 TITLE_MAX_LENGTH = 80
+IS_TESTING = os.getenv('TWITCH_FAKE', '').lower() in {'1', 'true', 'yes', 'on'}
 
 # ui
 CIRCLE: str = '\u25cf'

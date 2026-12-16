@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import functools
 import logging
-import os
 import shlex
 from typing import TYPE_CHECKING
 from typing import Any
@@ -17,6 +16,7 @@ from twitch.app import App
 from twitch.auth import load_credentials
 from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
+from twitch.constants import IS_TESTING
 from twitch.decorator import spinner
 
 if TYPE_CHECKING:
@@ -95,7 +95,7 @@ async def test(**kwargs: Any) -> int:  # noqa: ARG001
 async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
     credentials = await load_credentials(args.env)
 
-    cls = APITest if os.getenv('TWITCH_FAKE') else TwitchApi
+    cls = APITest if IS_TESTING else TwitchApi
     api = cls(credentials)
 
     fetcher = Fetcher(api)

@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from twitch.constants import APP_HOME
+from twitch.constants import IS_TESTING
 from twitch.models.local import LocalFollowedChannel
 from twitch.models.local import LocalGameFollowed
 
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-PATH = APP_HOME / 'twitch.db'
+PATH = APP_HOME / ('fake.db' if IS_TESTING else 'twitch.db')
 
 
 class Table(StrEnum):
@@ -97,6 +98,23 @@ def init_schema(cur: sqlite3.Cursor) -> None:
         return
     cur.executescript(SCHEMA)
     cur.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
+
+
+def init_test_data() -> None:
+    if not IS_TESTING:
+        return
+
+    with connect(PATH) as cur:
+        if get_account(cur, '112233'):
+            return
+
+        add_account(
+            cur,
+            user_id='112233',
+            login='acc1',
+            access_token='fake-access-token',  # noqa: S106
+            refresh_token='fake-refresh-token',  # noqa: S106
+        )
 
 
 def _hidden(hidden: bool | None) -> int | None:

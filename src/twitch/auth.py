@@ -32,7 +32,7 @@ ACCOUNTS_FILE = APP_HOME / 'accounts.json'
 
 
 if IS_TESTING:
-    db.PATH = APP_HOME / 'fake.db'
+    db.init_test_data()
 
 
 def _validate_credentials(credentials: dict[str, str]) -> None:

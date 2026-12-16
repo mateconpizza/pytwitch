@@ -93,7 +93,7 @@ class ChannelsStore(LocalStore):
                 broadcaster_id=c.broadcaster_id,
                 broadcaster_login=c.broadcaster_login,
                 broadcaster_name=c.broadcaster_name,
-                added_at=utc_now_iso(),
+                followed_at=utc_now_iso(),
             )
         )
         self.refresh()
@@ -125,7 +125,7 @@ class GamesStore(LocalStore):
                 id=game.id,
                 name=game.name,
                 box_art_url=game.box_art_url,
-                added_at=utc_now_iso(),
+                followed_at=utc_now_iso(),
             )
         )
         self.refresh()

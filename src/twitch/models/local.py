@@ -31,7 +31,7 @@ class LocalItem(Protocol):
 
 
 @dataclass
-class LocalFollowed:
+class LocalFollowedChannel:
     broadcaster_id: str
     broadcaster_login: str
     broadcaster_name: str

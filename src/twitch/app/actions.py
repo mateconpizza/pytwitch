@@ -49,15 +49,15 @@ class Actions:
         return MenuNavigation.BACK
 
     async def unfollow_channel(self, item) -> MenuResult:
-        await self.content.local.channels.unfollow(item.user_id)
+        self.content.local.channels.unfollow(item.user_id)
         return MenuNavigation.BACK
 
     async def follow_game(self, item) -> MenuResult:
-        await self.content.local.games.follow(item)
+        self.content.local.games.follow(item)
         return MenuNavigation.BACK
 
     async def unfollow_game(self, game_id: str) -> MenuResult:
-        await self.content.local.games.unfollow(game_id)
+        self.content.local.games.unfollow(game_id)
         return MenuNavigation.BACK
 
     async def print_item(self, item) -> MenuResult:

@@ -61,6 +61,9 @@ class Prompt:
 
     def with_dev_opts(self, data: Mapping[str, T]) -> dict:
         items = {}
+        if len(data) == 0:
+            return items
+
         items.update(data)
         if self.dev:
             items.update(Dev(self.markup, self.ansi))
@@ -68,6 +71,9 @@ class Prompt:
 
     def with_follow_unfollow_opts(self, data: Mapping[str, T], b: bool) -> dict:
         items = {}
+        if len(data) == 0:
+            return items
+
         items.update(data)
         if b:
             items.update({FollowAction.UNFOLLOW: FollowMenuOption(FollowAction.UNFOLLOW, self.markup, self.ansi)})

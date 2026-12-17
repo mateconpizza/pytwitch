@@ -16,13 +16,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
-from pyselector.markup import PangoSpan
 
 from twitch import models
 from twitch.api_test import FIXTURES
 from twitch.models import EXCLUDED_FIELDS
+from twitch.models import Renderable
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,6 +38,17 @@ class MenuNavigation(Enum):
 
 
 MenuResult = int | MenuNavigation
+
+
+@dataclass(frozen=True, slots=True)
+class RenderOpts:
+    markup: bool = False
+    ansi: bool = False
+
+    def __post_init__(self) -> None:
+        if self.markup and self.ansi:
+            err = 'markup and ansi are mutually exclusive'
+            raise ValueError(err)
 
 
 class StreamAction(StrEnum):
@@ -96,77 +110,215 @@ class DevAction(StrEnum):
         }[self]
 
 
-@dataclass(frozen=True, slots=True)
-class MenuOption:
+class MenuOption(BaseModel, Renderable):
+    model_config = ConfigDict(extra='ignore')
+
     action: StreamAction | BrowseAction | AccountAction | DevAction
     label: str
     description: str
     label_color: ColorName = ColorName.CYAN
     desc_color: ColorName = ColorName.DARK_MAGENTA
+    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
 
 
 STREAM_OPTIONS = (
-    MenuOption(StreamAction.PLAY, 'Play', 'play stream with mpv'),
-    MenuOption(StreamAction.GAME, 'Game', 'browse streams from this game'),
-    MenuOption(StreamAction.CLIPS, 'Clips', 'browse clips from this channel'),
-    MenuOption(StreamAction.VIDEOS, 'Videos', 'browse videos from this channel'),
-    MenuOption(StreamAction.INFO, 'Info', 'show stream and channel details'),
-    MenuOption(StreamAction.FOLLOW, 'Follow', 'save channel to local list', ColorName.GREEN),
-    MenuOption(StreamAction.UNFOLLOW, 'Unfollow', 'remove channel from local list', ColorName.DARK_RED),
-    MenuOption(StreamAction.OPEN, 'Open', 'open channel page in browser', ColorName.DARK_CYAN),
-    MenuOption(StreamAction.CHAT, 'Chat', 'open channel chat in browser', ColorName.DARK_CYAN),
-    MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
-    MenuOption(StreamAction.QUIT, 'Quit', 'exit app', ColorName.LIGHT_GREY),
+    MenuOption(
+        action=StreamAction.PLAY,
+        label='Play',
+        description='play stream with mpv',
+    ),
+    MenuOption(
+        action=StreamAction.GAME,
+        label='Game',
+        description='browse streams in this category',
+    ),
+    MenuOption(
+        action=StreamAction.CLIPS,
+        label='Clips',
+        description='browse clips from this channel',
+    ),
+    MenuOption(
+        action=StreamAction.VIDEOS,
+        label='Videos',
+        description='browse videos from this channel',
+    ),
+    MenuOption(
+        action=StreamAction.INFO,
+        label='Info',
+        description='show stream and channel details',
+    ),
+    MenuOption(
+        action=StreamAction.FOLLOW,
+        label='Follow',
+        description='save channel to local list',
+        label_color=ColorName.GREEN,
+    ),
+    MenuOption(
+        action=StreamAction.UNFOLLOW,
+        label='Unfollow',
+        description='remove channel from local list',
+        label_color=ColorName.DARK_RED,
+    ),
+    MenuOption(
+        action=StreamAction.OPEN,
+        label='Open',
+        description='open channel page in browser',
+        label_color=ColorName.DARK_CYAN,
+    ),
+    MenuOption(
+        action=StreamAction.CHAT,
+        label='Chat',
+        description='open channel chat in browser',
+        label_color=ColorName.DARK_CYAN,
+    ),
+    MenuOption(
+        action=StreamAction.BACK,
+        label='Back',
+        description='return to the previous menu',
+        label_color=ColorName.LIGHT_GREY,
+    ),
+    MenuOption(
+        action=StreamAction.QUIT,
+        label='Quit',
+        description='exit app',
+        label_color=ColorName.LIGHT_GREY,
+    ),
 )
 
 
 BROWSE_OPTIONS = (
-    MenuOption(BrowseAction.STREAMS, 'Followed Streams', 'show live streams from followed channels'),
-    MenuOption(BrowseAction.GAMES, 'Followed Games', 'show games with their live streams'),
-    MenuOption(BrowseAction.CHANNELS, 'Followed Channels', 'show all channels you follow'),
-    MenuOption(BrowseAction.CHANNELS_AND_STREAMS, 'Channels and Streams', 'show channels with their live status'),
-    MenuOption(BrowseAction.LOCAL_CHANNELS, 'Local Channels', 'show channels saved locally'),
-    MenuOption(BrowseAction.TOP_STREAMS, 'Top Streams', 'show popular live streams'),
-    MenuOption(BrowseAction.TOP_GAMES, 'Top Games', 'show popular games'),
-    MenuOption(BrowseAction.QUERY_CHANNEL, 'Search Channel', 'find channels by name'),
-    MenuOption(BrowseAction.QUERY_GAME, 'Search Game', 'find games and categories'),
-    MenuOption(BrowseAction.ACCOUNT, 'Twitch Account', 'Twitch account'),
+    MenuOption(
+        action=BrowseAction.STREAMS,
+        label='Followed Streams',
+        description='show live streams from followed channels',
+    ),
+    MenuOption(
+        action=BrowseAction.CHANNELS,
+        label='Followed Channels',
+        description='show all channels you follow',
+    ),
+    MenuOption(
+        action=BrowseAction.GAMES,
+        label='Games',
+        description='show games with their live streams',
+    ),
+    MenuOption(
+        action=BrowseAction.CHANNELS_AND_STREAMS,
+        label='Channels and Streams',
+        description='show channels with their live status',
+    ),
+    MenuOption(
+        action=BrowseAction.LOCAL_CHANNELS,
+        label='Local Channels',
+        description='show channels saved locally',
+    ),
+    MenuOption(
+        action=BrowseAction.TOP_STREAMS,
+        label='Top Streams',
+        description='show popular live streams',
+    ),
+    MenuOption(
+        action=BrowseAction.TOP_GAMES,
+        label='Top Games',
+        description='show popular games',
+    ),
+    MenuOption(
+        action=BrowseAction.QUERY_CHANNEL,
+        label='Search Channel',
+        description='find channels by name',
+    ),
+    MenuOption(
+        action=BrowseAction.QUERY_GAME,
+        label='Search Game',
+        description='find games and categories',
+    ),
+    MenuOption(
+        action=BrowseAction.ACCOUNT,
+        label='Twitch Account',
+        description='manage your connected Twitch account',
+    ),
 )
 
 
 ACCOUNT_OPTIONS = (
-    MenuOption(AccountAction.SHOW, 'Information', 'view connected account and authorization details'),
-    MenuOption(AccountAction.CONNECT, 'Add Account', 'authorize a Twitch account', ColorName.GREEN),
-    MenuOption(AccountAction.DISCONNECT, 'Disconnect', 'remove your saved account authorization', ColorName.RED),
-    MenuOption(AccountAction.SWITCH, 'Switch', 'switch to other account', ColorName.DARK_CYAN),
-    MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
+    MenuOption(
+        action=AccountAction.SHOW,
+        label='Information',
+        description='view connected account and authorization details',
+    ),
+    MenuOption(
+        action=AccountAction.CONNECT,
+        label='Add Account',
+        description='authorize a Twitch account',
+        label_color=ColorName.GREEN,
+    ),
+    MenuOption(
+        action=AccountAction.DISCONNECT,
+        label='Disconnect',
+        description='remove your saved account authorization',
+        label_color=ColorName.RED,
+    ),
+    MenuOption(
+        action=AccountAction.SWITCH,
+        label='Switch',
+        description='switch to another account',
+        label_color=ColorName.DARK_CYAN,
+    ),
+    MenuOption(
+        action=AccountAction.BACK,
+        label='Back',
+        description='return to the previous menu',
+        label_color=ColorName.LIGHT_GREY,
+    ),
 )
+
 
 DEV_OPTIONS = (
-    MenuOption(DevAction.SEP, DevAction.SEP, '', ColorName.GREY),
-    MenuOption(DevAction.PRINT_JSON, 'Print', 'print as JSON', ColorName.DARK_YELLOW),
-    MenuOption(DevAction.PRINT_TYPE, 'TYPE', 'print type', ColorName.DARK_YELLOW),
-    MenuOption(DevAction.SAVE_JSON, 'JSON', 'save as JSON', ColorName.DARK_YELLOW),
-    MenuOption(DevAction.SAVE_JSON_DATE, 'JSON', 'save as JSON with date', ColorName.DARK_YELLOW),
+    MenuOption(
+        action=DevAction.SEP,
+        label=DevAction.SEP,
+        description='',
+        label_color=ColorName.GREY,
+    ),
+    MenuOption(
+        action=DevAction.PRINT_JSON,
+        label='Print',
+        description='print as JSON',
+        label_color=ColorName.DARK_YELLOW,
+    ),
+    MenuOption(
+        action=DevAction.PRINT_TYPE,
+        label='TYPE',
+        description='print object type',
+        label_color=ColorName.DARK_YELLOW,
+    ),
+    MenuOption(
+        action=DevAction.SAVE_JSON,
+        label='JSON',
+        description='save as JSON',
+        label_color=ColorName.DARK_YELLOW,
+    ),
+    MenuOption(
+        action=DevAction.SAVE_JSON_DATE,
+        label='JSON',
+        description='save as JSON with date',
+        label_color=ColorName.DARK_YELLOW,
+    ),
 )
 
 
-def format_option(opt: MenuOption, *, padding: int = 8, markup: bool = False, ansi: bool = False) -> str:
-    label = PangoSpan(
+def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8) -> str:
+    option = opt.model_copy(update={'render': render})
+    label = option._span(
         f'{opt.label:<{padding}}',
         weight=PangoMarkup.Weight.BOLD,
         foreground=opt.label_color.hex,
         fg_ansi=opt.label_color,
-        markup=markup,
-        ansi=ansi,
     )
-
-    description = PangoSpan(
+    description = option._span(
         opt.description,
         foreground=opt.desc_color.hex,
         fg_ansi=opt.desc_color,
-        markup=markup,
-        ansi=ansi,
     )
 
     return f'  {label}  {description}'
@@ -177,11 +329,11 @@ class FollowAction(StrEnum):
     UNFOLLOW = 'UNFOLLOW'
 
 
-@dataclass(frozen=True, slots=True)
-class FollowMenuOption:
+class FollowMenuOption(BaseModel, Renderable):
+    model_config = ConfigDict(frozen=True, extra='ignore')
+
     action: FollowAction
-    markup: bool
-    ansi: bool
+    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
 
     def __str__(self) -> str:
         symbol, color = {
@@ -189,63 +341,58 @@ class FollowMenuOption:
             FollowAction.UNFOLLOW: ('-', ColorName.RED),
         }[self.action]
 
-        icon = PangoSpan(
+        icon = self._span(
             symbol,
             foreground=color.hex,
             fg_ansi=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            markup=self.markup,
-            ansi=self.ansi,
         )
-        label = PangoSpan(
+
+        label = self._span(
             self.action.value,
             foreground=color.hex,
             fg_ansi=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            markup=self.markup,
-            ansi=self.ansi,
         )
+
         return f'{icon} {label}'
 
 
-@dataclass(frozen=True, slots=True)
-class DevOption:
+class DevOption(BaseModel, Renderable):
+    model_config = ConfigDict(frozen=True, extra='ignore')
+
     action: DevAction
-    markup: bool
-    ansi: bool
+    render: RenderOpts = Field(exclude=True)
 
     def __str__(self) -> str:
         symbol, label, color = self.action.display
 
-        dev = PangoSpan(
+        dev = self._span(
             'DEV',
             foreground=ColorName.YELLOW.hex,
             fg_ansi=ColorName.YELLOW,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            markup=self.markup,
-            ansi=self.ansi,
         )
-        icon = PangoSpan(
+
+        icon = self._span(
             symbol,
             foreground=color.hex,
             fg_ansi=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            markup=self.markup,
-            ansi=self.ansi,
         )
-        action = PangoSpan(
+
+        action = self._span(
             label,
             foreground=color.hex,
             fg_ansi=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            markup=self.markup,
-            ansi=self.ansi,
         )
+
         return f'{dev} {icon} {action}'
 
 
@@ -261,8 +408,8 @@ def ensure_json(path: Path) -> Path:
 class Dev(dict[str, DevOption]):
     """Dev entries that can be merged into any menu's items."""
 
-    def __init__(self, markup: bool, ansi: bool) -> None:
-        super().__init__({f'dev:{a}': DevOption(a, markup, ansi) for a in DevAction})
+    def __init__(self, r: RenderOpts) -> None:
+        super().__init__({f'dev:{a}': DevOption(action=a, render=r) for a in DevAction})
 
     @staticmethod
     def run(action: DevAction, items: Mapping[str, Any]) -> None:
@@ -298,25 +445,29 @@ def ask_filename() -> Path:
     return Path(filename.replace(' ', '-'))
 
 
-def dataclass_to_menu_options(
+def model_to_menu_opts(
     instance: Any,
     action: StreamAction | BrowseAction | AccountAction,
     labels: Mapping[str, str] | None = None,
     exclude: Collection[str] = EXCLUDED_FIELDS,
     formatter: Callable[[Any], str] = str,
 ) -> dict[str, MenuOption]:
-    if not is_dataclass(instance) or isinstance(instance, type):
-        err = 'expected a dataclass instance'
+    if isinstance(instance, BaseModel):
+        names = {name: field for name, field in type(instance).model_fields.items() if field.exclude is not True}
+    elif is_dataclass(instance) and not isinstance(instance, type):
+        names = {f.name: f for f in fields(instance)}
+    else:
+        err = 'expected a dataclass or pydantic model instance'
         raise TypeError(err)
 
     labels = labels or {}
 
     return {
-        f.name: MenuOption(
+        name: MenuOption(
             action=action,
-            label=labels.get(f.name, f.name.replace('_', ' ').capitalize()),
-            description=formatter(getattr(instance, f.name)),
+            label=labels.get(name, name.replace('_', ' ').capitalize()),
+            description=formatter(getattr(instance, name)),
         )
-        for f in fields(instance)
-        if f.name not in exclude
+        for name in names
+        if name not in exclude
     }

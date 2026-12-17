@@ -8,7 +8,7 @@ from twitch import auth
 from twitch import clipboard
 from twitch import db
 from twitch._exceptions import AuthError
-from twitch.auth import format_account
+from twitch.auth import build_account_info
 from twitch.cache import TTL_LONG
 from twitch.constants import UserCancel
 from twitch.options import ACCOUNT_OPTIONS
@@ -16,7 +16,7 @@ from twitch.options import AccountAction
 from twitch.options import MenuNavigation
 from twitch.options import MenuOption
 from twitch.options import MenuResult
-from twitch.options import dataclass_to_menu_options
+from twitch.options import model_to_menu_opts
 
 if TYPE_CHECKING:
     from twitch.app.content import Content
@@ -65,13 +65,17 @@ class AccountMenu:
             active = db.active_id(cur)
             rows = {
                 uid: MenuOption(
-                    AccountAction.SWITCH,
-                    login,
-                    'current account',
-                    ColorName.GREEN,
+                    action=AccountAction.SWITCH,
+                    label=login,
+                    description='current account',
+                    label_color=ColorName.GREEN,
                 )
                 if uid == active
-                else MenuOption(AccountAction.SWITCH, login, 'switch to this account')
+                else MenuOption(
+                    action=AccountAction.SWITCH,
+                    label=login,
+                    description='switch to this account',
+                )
                 for uid, login in db.list_accounts(cur)
             }
 
@@ -158,8 +162,8 @@ class AccountMenu:
         return None
 
     async def account_info_opts(self) -> dict[str, MenuOption]:
-        acc = format_account(await self.info())
-        return dataclass_to_menu_options(
+        acc = build_account_info(await self.info())
+        return model_to_menu_opts(
             acc,
             action=AccountAction.SHOW,
             labels={

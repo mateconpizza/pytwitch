@@ -2,20 +2,23 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict
-from dataclasses import dataclass
 from typing import Any
 from typing import Protocol
+from typing import Self
 
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
-from pyselector.markup import PangoSpan
 
 from twitch import fmt
 from twitch.constants import LIVE_ICON_LOCAL
 from twitch.models import EXCLUDED_FIELDS
+from twitch.models import Renderable
 from twitch.models.category import Game
 from twitch.models.streams import FollowedStream
+from twitch.options import RenderOpts
 
 logger = logging.getLogger(__name__)
 
@@ -30,16 +33,16 @@ class LocalItem(Protocol):
     def asdict(self) -> dict[str, Any]: ...
 
 
-@dataclass
-class LocalFollowedChannel:
+class LocalFollowedChannel(BaseModel, Renderable):
+    model_config = ConfigDict(extra='ignore')
+
     broadcaster_id: str
     broadcaster_login: str
     broadcaster_name: str
     followed_at: str
-    markup: bool = True
+    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
     live: bool = False
     playable: bool = False
-    ansi: bool = False
 
     @property
     def id(self) -> str:
@@ -58,104 +61,81 @@ class LocalFollowedChannel:
         return self.broadcaster_id
 
     def asdict(self) -> dict[str, Any]:
-        return {key: value for key, value in asdict(self).items() if key not in EXCLUDED_FIELDS}
+        return self.model_dump(exclude=set(EXCLUDED_FIELDS))
 
     @property
     def icon(self) -> str:
         color = ColorName.RED if self.live else ColorName.GREY
-        return str(
-            PangoSpan(
-                LIVE_ICON_LOCAL,
-                foreground=color.hex,
-                fg_ansi=color,
-                size=PangoMarkup.Size.MEDIUM,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            LIVE_ICON_LOCAL,
+            foreground=color.hex,
+            fg_ansi=color,
+            size=PangoMarkup.Size.MEDIUM,
         )
 
     def status(self) -> str:
-        return str(
-            PangoSpan(
-                'offline',
-                foreground=ColorName.LIGHT_GREY.hex,
-                fg_ansi=ColorName.LIGHT_GREY,
-                size=PangoMarkup.Size.X_LARGE,
-                sub=True,
-                alpha='45%',
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            'offline',
+            foreground=ColorName.LIGHT_GREY.hex,
+            fg_ansi=ColorName.LIGHT_GREY,
+            size=PangoMarkup.Size.X_LARGE,
+            sub=True,
+            alpha='45%',
         )
 
     def __str__(self) -> str:
-        user = str(
-            PangoSpan(
-                self.broadcaster_name,
-                weight=PangoMarkup.Weight.BOLD,
-                foreground=ColorName.WHITE.hex,
-                fg_ansi=ColorName.WHITE,
-                size=PangoMarkup.Size.LARGE,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        user = self._span(
+            self.broadcaster_name,
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.WHITE.hex,
+            fg_ansi=ColorName.WHITE,
+            size=PangoMarkup.Size.LARGE,
         )
         return f'{user} {self.icon} {self.status()}'
 
 
-@dataclass
 class LocalStreamFollowed(FollowedStream):
     @property
     def live_icon(self) -> str:
-        return str(
-            PangoSpan(
-                LIVE_ICON_LOCAL,
-                foreground=ColorName.RED.hex,
-                fg_ansi=ColorName.RED,
-                size=PangoMarkup.Size.LARGE if self.live else PangoMarkup.Size.SMALL,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            LIVE_ICON_LOCAL,
+            foreground=ColorName.RED.hex,
+            fg_ansi=ColorName.RED,
+            size=PangoMarkup.Size.LARGE if self.live else PangoMarkup.Size.SMALL,
         )
 
+    def with_render(self, render: RenderOpts) -> Self:
+        return self.model_copy(update={'render': render})
+
     def __str__(self) -> str:
-        user = str(
-            PangoSpan(
-                self.name,
-                weight=PangoMarkup.Weight.BOLD,
-                foreground=ColorName.DARK_BLUE.hex,
-                fg_ansi=ColorName.DARK_BLUE,
-                size=PangoMarkup.Size.LARGE,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        user = self._span(
+            self.name,
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.DARK_BLUE.hex,
+            fg_ansi=ColorName.DARK_BLUE,
+            size=PangoMarkup.Size.LARGE,
         )
+
         output = f'{user} {self.live_icon} {self.viewers_fmt} '
         output += f'{self.title_str} {self.live_since} {self.category}'
         return output
 
 
-@dataclass
 class LocalGameFollowed(Game):
     followed_at: str = ''
 
     @property
     def name_str(self) -> str:
-        name = fmt.sanitize(self.name)
-        return str(
-            PangoSpan(
-                name,
-                foreground=ColorName.DARK_BLUE.hex,
-                fg_ansi=ColorName.DARK_BLUE,
-                weight=PangoMarkup.Weight.BOLD,
-                size=PangoMarkup.Size.MEDIUM,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            fmt.sanitize(self.name),
+            foreground=ColorName.DARK_BLUE.hex,
+            fg_ansi=ColorName.DARK_BLUE,
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.MEDIUM,
         )
 
     def asdict(self) -> dict[str, Any]:
-        return {key: value for key, value in asdict(self).items() if key not in EXCLUDED_FIELDS}
+        return self.model_dump(exclude=set(EXCLUDED_FIELDS))
 
     def __str__(self) -> str:
         return self.name_str

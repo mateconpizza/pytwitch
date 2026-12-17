@@ -12,6 +12,7 @@ from twitch.app.views import Views
 from twitch.options import BROWSE_OPTIONS
 from twitch.options import BrowseAction
 from twitch.options import MenuNavigation
+from twitch.options import RenderOpts
 from twitch.options import StreamAction
 
 if TYPE_CHECKING:
@@ -26,12 +27,11 @@ class App:
         fetcher: Fetcher,
         menu: MenuInterface,
         player_args: str,
-        markup: bool,
-        ansi: bool,
+        render: RenderOpts,
         dev: bool = False,
     ) -> None:
-        self.content = Content(fetcher, markup, ansi)
-        self.prompt = Prompt(menu, markup, ansi, dev)
+        self.content = Content(fetcher, render)
+        self.prompt = Prompt(menu, render, dev)
         self.views = Views(self.content, self.prompt, Actions(self.content, player_args))
         self.account = AccountMenu(self.content, self.prompt)
 

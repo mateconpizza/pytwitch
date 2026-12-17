@@ -9,6 +9,7 @@ from twitch.constants import ActionAborted
 from twitch.options import Dev
 from twitch.options import FollowAction
 from twitch.options import FollowMenuOption
+from twitch.options import RenderOpts
 from twitch.options import format_option
 
 if TYPE_CHECKING:
@@ -25,10 +26,9 @@ T = TypeVar('T')
 class Prompt:
     """Thin wrapper around the menu."""
 
-    def __init__(self, menu: MenuInterface, markup: bool, ansi: bool, dev: bool) -> None:
+    def __init__(self, menu: MenuInterface, render: RenderOpts, dev: bool) -> None:
         self.menu = menu
-        self.markup = markup
-        self.ansi = ansi
+        self.render = render
         self.dev = dev
 
     def select(
@@ -44,8 +44,8 @@ class Prompt:
         return self.menu.select(
             items=list(items.values()),
             mesg=mesg,
-            markup=self.markup,
-            ansi=self.ansi,
+            markup=self.render.markup,
+            ansi=self.render.ansi,
             preprocessor=preprocessor,
         )
 
@@ -54,7 +54,7 @@ class Prompt:
 
     def formatter(self, options: Mapping | None = None) -> Callable:
         """Preprocessor for MenuOption lists. Pass options to align labels."""
-        kwargs = {'markup': self.markup, 'ansi': self.ansi}
+        kwargs = {'render': self.render}
         if options:
             kwargs['padding'] = max(len(o.label) for o in options.values())
         return functools.partial(format_option, **kwargs)
@@ -66,7 +66,7 @@ class Prompt:
 
         items.update(data)
         if self.dev:
-            items.update(Dev(self.markup, self.ansi))
+            items.update(Dev(self.render))
         return items
 
     def with_follow_unfollow_opts(self, data: Mapping[str, T], b: bool) -> dict:
@@ -76,7 +76,7 @@ class Prompt:
 
         items.update(data)
         if b:
-            items.update({FollowAction.UNFOLLOW: FollowMenuOption(FollowAction.UNFOLLOW, self.markup, self.ansi)})
+            items.update({FollowAction.UNFOLLOW: FollowMenuOption(action=FollowAction.UNFOLLOW, render=self.render)})
         else:
-            items.update({FollowAction.FOLLOW: FollowMenuOption(FollowAction.FOLLOW, self.markup, self.ansi)})
+            items.update({FollowAction.FOLLOW: FollowMenuOption(action=FollowAction.FOLLOW, render=self.render)})
         return items

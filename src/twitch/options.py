@@ -73,6 +73,7 @@ class BrowseAction(StrEnum):
 class AccountAction(StrEnum):
     CONNECT = 'connect'
     DISCONNECT = 'disconnect'
+    SWITCH = 'change'
     SHOW = 'show'
     BACK = 'back'
 
@@ -101,7 +102,7 @@ class MenuOption:
     label: str
     description: str
     label_color: ColorName = ColorName.CYAN
-    desc_color: ColorName = ColorName.YELLOW
+    desc_color: ColorName = ColorName.DARK_MAGENTA
 
 
 STREAM_OPTIONS = (
@@ -110,10 +111,10 @@ STREAM_OPTIONS = (
     MenuOption(StreamAction.CLIPS, 'Clips', 'browse clips from this channel'),
     MenuOption(StreamAction.VIDEOS, 'Videos', 'browse videos from this channel'),
     MenuOption(StreamAction.INFO, 'Info', 'show stream and channel details'),
-    MenuOption(StreamAction.OPEN, 'Open', 'open channel page in browser'),
     MenuOption(StreamAction.FOLLOW, 'Follow', 'save channel to local list', ColorName.GREEN),
     MenuOption(StreamAction.UNFOLLOW, 'Unfollow', 'remove channel from local list', ColorName.DARK_RED),
-    MenuOption(StreamAction.CHAT, 'Chat', 'open channel chat in browser'),
+    MenuOption(StreamAction.OPEN, 'Open', 'open channel page in browser', ColorName.DARK_CYAN),
+    MenuOption(StreamAction.CHAT, 'Chat', 'open channel chat in browser', ColorName.DARK_CYAN),
     MenuOption(StreamAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
     MenuOption(StreamAction.QUIT, 'Quit', 'exit app', ColorName.LIGHT_GREY),
 )
@@ -135,8 +136,9 @@ BROWSE_OPTIONS = (
 
 ACCOUNT_OPTIONS = (
     MenuOption(AccountAction.SHOW, 'Information', 'view connected account and authorization details'),
-    MenuOption(AccountAction.CONNECT, 'Connect', 'authorize your Twitch account', ColorName.GREEN),
+    MenuOption(AccountAction.CONNECT, 'Add Account', 'authorize a Twitch account', ColorName.GREEN),
     MenuOption(AccountAction.DISCONNECT, 'Disconnect', 'remove your saved account authorization', ColorName.RED),
+    MenuOption(AccountAction.SWITCH, 'Switch', 'switch to other account', ColorName.DARK_CYAN),
     MenuOption(AccountAction.BACK, 'Back', 'return to the previous menu', ColorName.LIGHT_GREY),
 )
 

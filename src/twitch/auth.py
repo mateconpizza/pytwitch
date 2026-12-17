@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
 import time
@@ -14,11 +13,13 @@ import httpx
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
+from twitch import db
 from twitch.__about__ import __appname__
 from twitch.__about__ import __twitchapp__
 from twitch._exceptions import AuthError
 from twitch._exceptions import EnvValidationError
 from twitch.constants import APP_HOME
+from twitch.constants import IS_TESTING
 from twitch.decorator import fake_delay
 from twitch.decorator import spinner
 
@@ -27,7 +28,11 @@ log = logging.getLogger(__name__)
 CLIENT_ID = 'db319pg2l9p0ourpwsw2ptawn39pbc'
 SCOPES = 'user:read:follows'
 AUTH_URL = 'https://id.twitch.tv/oauth2'
-TOKEN_FILE = APP_HOME / 'token.json'
+ACCOUNTS_FILE = APP_HOME / 'accounts.json'
+
+
+if IS_TESTING:
+    db.init_test_data()
 
 
 def _validate_credentials(credentials: dict[str, str]) -> None:
@@ -66,15 +71,6 @@ class Credentials(BaseModel):
         )
 
 
-def _save(tokens: dict) -> None:
-    TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = TOKEN_FILE.with_suffix('.tmp')
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w') as f:
-        json.dump(tokens, f)
-    tmp.replace(TOKEN_FILE)
-
-
 async def login() -> int:
     async with httpx.AsyncClient(base_url=AUTH_URL) as http:
         r = await http.post('/device', data={'client_id': CLIENT_ID, 'scopes': SCOPES})
@@ -98,7 +94,21 @@ async def login() -> int:
                 },
             )
             if r.is_success:
-                _save(r.json())
+                tokens = r.json()
+                info = await _validate(http, tokens['access_token'])
+                if info is None:
+                    err = 'login failed'
+                    raise AuthError(err)
+
+                with db.connect(db.PATH) as cur:
+                    db.add_account(
+                        cur,
+                        info['user_id'],
+                        info['login'],
+                        tokens['access_token'],
+                        tokens['refresh_token'],
+                    )
+                print(f"logged in as '{info['login']}'")
                 return 0
             if r.json().get('message') != 'authorization_pending':
                 err = f'Login failed: {r.text}'
@@ -109,16 +119,20 @@ async def login() -> int:
 
 
 async def logout() -> int:
-    """Revoke the saved token and delete it from disk."""
-    try:
-        tokens = json.loads(TOKEN_FILE.read_text())
-    except FileNotFoundError:
-        print('not logged in')
-        return 1
-    except json.JSONDecodeError:
-        TOKEN_FILE.unlink()
-        print('removed corrupted token file')
-        return 1
+    """Revoke the active account's token and remove it from the database."""
+
+    with db.connect(db.PATH) as cur:
+        account = db.get_active_account(cur)
+        if account is None:
+            print('not logged in')
+            return 1
+
+        db.delete_account(cur, account.id)
+
+        accounts = db.list_accounts(cur)
+        next_account = accounts[0][0] if accounts else None
+
+        db.set_active(cur, next_account)
 
     try:
         async with httpx.AsyncClient(base_url=AUTH_URL) as http:
@@ -126,20 +140,19 @@ async def logout() -> int:
                 '/revoke',
                 data={
                     'client_id': CLIENT_ID,
-                    'token': tokens['access_token'],
+                    'token': account.access_token,
                 },
             )
-        # 400 means the token is already invalid
+
+        # 400 means the token is already invalid.
         if r.status_code != HTTPStatus.BAD_REQUEST:
             r.raise_for_status()
+
     except httpx.HTTPError as e:
         print(f'warning: could not revoke the token on Twitch: {e}')
-    finally:
-        TOKEN_FILE.unlink(missing_ok=True)
 
     print(
-        'logged out\n'
-        'Your local credentials have been removed and the access token revoked.\n'
+        f"logged out '{account.login}'\n"
         f"To disconnect '{__appname__}' completely, visit "
         'https://www.twitch.tv/settings/connections',
     )
@@ -178,36 +191,55 @@ def format_account(info: dict) -> AccountInfo:
 
 
 async def load_session() -> Credentials:
-    """Users: token saved by --login, refreshed if needed."""
-    try:
-        tokens = json.loads(TOKEN_FILE.read_text())
-    except FileNotFoundError:
+    """Load the active account's token, refreshing if needed."""
+
+    with db.connect(db.PATH) as cur:
+        account = db.get_active_account(cur)
+
+    if account is None:
         err = f'not logged in. run: {__appname__} --login'
-        raise AuthError(err) from None
+        raise AuthError(err)
+
+    access_token = account.access_token
 
     async with httpx.AsyncClient(base_url=AUTH_URL) as http:
-        info = await _validate(http, tokens['access_token'])
+        info = await _validate(http, access_token)
+
         if info is None:
             r = await http.post(
                 '/token',
                 data={
                     'client_id': CLIENT_ID,
                     'grant_type': 'refresh_token',
-                    'refresh_token': tokens['refresh_token'],
+                    'refresh_token': account.refresh_token,
                 },
             )
             if r.status_code in (400, 401):
                 err = f'session expired. run: {__appname__} --login'
                 raise AuthError(err)
+
             r.raise_for_status()
             tokens = r.json()
-            _save(tokens)
-            info = await _validate(http, tokens['access_token'])
+
+            access_token = tokens['access_token']
+            refresh_token = tokens['refresh_token']
+
+            info = await _validate(http, access_token)
             if info is None:
                 err = f'login failed. run: {__appname__} --login'
                 raise AuthError(err)
 
-    return _credentials(tokens['access_token'], info)
+            with db.connect(db.PATH) as cur:
+                if not db.update_account_tokens(
+                    cur,
+                    account.id,
+                    access_token,
+                    refresh_token,
+                ):
+                    err = 'account no longer exists'
+                    raise AuthError(err)
+
+    return _credentials(access_token, info)
 
 
 async def _validate(http: httpx.AsyncClient, token: str) -> dict | None:
@@ -243,7 +275,7 @@ async def load_credentials(env: str | None = None) -> Credentials:
     load_envs(env)
     token = os.getenv('TWITCH_ACCESS_TOKEN')
 
-    if os.getenv('TWITCH_FAKE'):
+    if IS_TESTING:
         # no network calls with fake data
         return Credentials(
             access_token='fake',  # noqa: S106

@@ -127,10 +127,9 @@ class Game:
 
     @property
     def name_str(self) -> str:
-        name = fmt.sanitize(self.name)
         return str(
             PangoSpan(
-                name,
+                fmt.sanitize(self.name),
                 weight=PangoMarkup.Weight.BOLD,
                 size=PangoMarkup.Size.MEDIUM,
                 markup=self.markup,

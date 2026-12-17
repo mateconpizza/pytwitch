@@ -15,6 +15,8 @@ from typing import Any
 from typing import ParamSpec
 from typing import TypeVar
 
+from twitch.constants import IS_TESTING
+
 if TYPE_CHECKING:
     from collections.abc import Awaitable
     from collections.abc import Callable
@@ -108,7 +110,7 @@ def fake_delay(interval: float = 1.0) -> Callable[[Callable[P, Awaitable[R]]], C
     def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Coroutine[Any, Any, R]]:
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            if os.getenv('TWITCH_FAKE'):
+            if IS_TESTING:
                 await asyncio.sleep(interval)
             return await func(*args, **kwargs)
 
@@ -123,7 +125,7 @@ def fake_delay_with_message(
     def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Coroutine[Any, Any, R]]:
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            if os.getenv('TWITCH_FAKE'):
+            if IS_TESTING:
                 await spinner(message)(asyncio.sleep)(interval)
             return await func(*args, **kwargs)
 

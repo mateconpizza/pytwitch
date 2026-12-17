@@ -20,7 +20,7 @@ from twitch.models.channels import FollowedChannel
 from twitch.models.channels import FollowedChannelInfo
 from twitch.models.content import FollowedContentClip
 from twitch.models.content import FollowedContentVideo
-from twitch.models.local import LocalFollowed
+from twitch.models.local import LocalFollowedChannel
 from twitch.models.local import LocalGameFollowed
 from twitch.models.local import LocalStreamFollowed
 from twitch.models.streams import FollowedStream
@@ -76,22 +76,26 @@ class Fetcher:
     @spinner('Fetching streams and channels...')
     @fake_delay(1.0)
     async def channels_and_streams(
-        self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
+        self, data: dict[str, LocalFollowedChannel], markup: bool = False, ansi: bool = False
     ) -> Mapping[str, Item]:
-        cdata, sdata, ldata = await asyncio.gather(
+        cdata, sdata = await asyncio.gather(
             self.api.channels.all(),
             self.api.channels.streams(),
-            self.local_channels(data, markup, ansi),
         )
 
-        channels = {c['broadcaster_name']: ChannelInfo(**c, markup=markup, ansi=ansi) for c in cdata if 'type' not in c}
         streams = {s['user_name']: FollowedStream(**s, markup=markup, ansi=ansi) for s in sdata if 'type' in s}
-        local = {channel.name: channel for channel in ldata}
-        local_updated = await self.update_local_followed(local)
-
         self.online = len(streams)
-        channels_and_locals = merge_data(channels, local_updated)
-        return merge_data(channels_and_locals, streams)
+
+        followed_channels = {
+            c['broadcaster_name']: ChannelInfo(**c, markup=markup, ansi=ansi) for c in cdata if 'type' not in c
+        }
+
+        local_channels = {channel.name: channel for channel in data.values()}
+        self.online += sum(1 for channel in local_channels.values() if channel.live)
+
+        channels = merge_data(followed_channels, local_channels)
+        items = merge_data(channels, streams)
+        return sort_items(items)
 
     @astimeit
     @spinner('Fetching streams...')
@@ -110,8 +114,8 @@ class Fetcher:
     @astimeit
     async def local_channels(
         self, data: list[dict[str, Any]], markup: bool = False, ansi: bool = False
-    ) -> Iterable[LocalFollowed]:
-        return (LocalFollowed(**item, markup=markup, ansi=ansi) for item in data)
+    ) -> Iterable[LocalFollowedChannel]:
+        return (LocalFollowedChannel(**item, markup=markup, ansi=ansi) for item in data)
 
     @astimeit
     async def local_games(
@@ -219,18 +223,16 @@ class Fetcher:
 
     @astimeit
     async def update_local_followed(
-        self, items: Mapping[str, LocalFollowed]
-    ) -> Mapping[str, LocalFollowed | FollowedStream]:
+        self, items: Mapping[str, LocalFollowedChannel]
+    ) -> Mapping[str, LocalFollowedChannel | FollowedStream]:
+        """Refresh live stream state for local followed channels, sorting live first by name."""
         if not items:
             return {}
 
         broadcaster_ids = list(dict.fromkeys(item.broadcaster_id for item in items.values()))
-
         streams = await self.api.channels.streams_by_ids(broadcaster_ids)
-
         live_streams = {stream['user_id']: stream for stream in streams if stream.get('type') == 'live'}
-
-        updated: dict[str, LocalFollowed | LocalStreamFollowed] = {}
+        updated: dict[str, LocalFollowedChannel | LocalStreamFollowed] = {}
 
         for key, channel in items.items():
             stream = live_streams.get(channel.broadcaster_id)
@@ -249,7 +251,15 @@ class Fetcher:
         return dict(
             sorted(
                 updated.items(),
-                key=lambda item: item[1].live,
-                reverse=True,
+                key=lambda item: (not item[1].live, item[1].name.casefold()),
             )
         )
+
+
+def _sort_key(item: Item) -> tuple[int, str]:
+    live = isinstance(item, (FollowedStream, LocalStreamFollowed))
+    return (not live, item.name.casefold())
+
+
+def sort_items(items: Mapping[str, Item]) -> dict[str, Item]:
+    return dict(sorted(items.items(), key=lambda kv: _sort_key(kv[1])))

@@ -43,7 +43,11 @@ class Content:
     # followed
 
     async def streams(self):
-        return await self._cached('followed-streams', self._load_streams, 30)
+        return await self._cached(
+            'followed-streams',
+            self._load_streams,
+            TTL_SHORT,
+        )
 
     async def _load_streams(self):
         streams = await self.fetch.streams(markup=self.markup, ansi=self.ansi)
@@ -53,7 +57,11 @@ class Content:
         return items, f'> Showing ({len(items)}) streams'
 
     async def channels(self):
-        return await self._cached('followed-channels', self._load_channels, TTL_LONG)
+        return await self._cached(
+            'followed-channels',
+            self._load_channels,
+            TTL_LONG,
+        )
 
     async def is_followed(self, user_id) -> bool:
         channels, _ = await self.channels()
@@ -68,10 +76,14 @@ class Content:
         return items, f'> Showing ({len(items)}) channels'
 
     async def channels_and_streams(self):
-        return await self._cached(self.local.channels.cache_key, self._load_channels_and_streams, 30)
+        return await self._cached(
+            self.local.channels.register_key('channels-and-streams'),
+            self._load_channels_and_streams,
+            TTL_SHORT,
+        )
 
     async def _load_channels_and_streams(self):
-        local = await self.local.channels.entries()
+        local, _ = await self.local.channels.process(self.markup, self.ansi)
         data = await self.fetch.channels_and_streams(local, self.markup, self.ansi)
         if self.fetch.online == 0:
             return data, f'> No streams online found from {len(data)} channels'
@@ -80,7 +92,11 @@ class Content:
     # per channel
 
     async def clips(self, item):
-        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONG)
+        return await self._cached(
+            ('channel-clips', item.user_id),
+            lambda: self._load_clips(item),
+            TTL_LONG,
+        )
 
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
@@ -91,7 +107,11 @@ class Content:
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
 
     async def videos(self, item):
-        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), TTL_LONG)
+        return await self._cached(
+            ('channel-videos', item.user_id),
+            lambda: self._load_videos(item),
+            TTL_LONG,
+        )
 
     async def _load_videos(self, item):
         videos = await self.fetch.videos(item.user_id, self.markup, self.ansi)
@@ -137,6 +157,16 @@ class Content:
             TTL_SHORT,
         )
 
+    async def local_channels(self):
+        return await self._cached(
+            self.local.channels.cache_key,
+            lambda: self.local.channels.process(self.markup, self.ansi),
+            TTL_LONG,
+        )
+
+    async def _load_local_channels(self):
+        return await self.fetch.local_channels()
+
     async def local_games(self, games: dict[str, LocalGameFollowed | Game]):
         return await self._cached(
             self.local.games.cache_key,
@@ -145,8 +175,4 @@ class Content:
         )
 
     async def _load_local_games(self, games: dict[str, LocalGameFollowed | Game]) -> Mapping[str, Category]:
-        return await self.fetch.local_games_with_streams(
-            games=games.values(),
-            markup=self.markup,
-            ansi=self.ansi,
-        )
+        return await self.fetch.local_games_with_streams(games=games.values(), markup=self.markup, ansi=self.ansi)

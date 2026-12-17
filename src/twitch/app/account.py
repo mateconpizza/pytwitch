@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pyselector.colors import ColorName
+
 from twitch import auth
 from twitch import clipboard
+from twitch import db
+from twitch._exceptions import AuthError
 from twitch.auth import format_account
 from twitch.cache import TTL_LONG
 from twitch.constants import UserCancel
@@ -11,11 +15,14 @@ from twitch.options import ACCOUNT_OPTIONS
 from twitch.options import AccountAction
 from twitch.options import MenuNavigation
 from twitch.options import MenuOption
+from twitch.options import MenuResult
 from twitch.options import dataclass_to_menu_options
 
 if TYPE_CHECKING:
     from twitch.app.content import Content
     from twitch.app.prompt import Prompt
+
+MIN_ACCOUNTS_FOR_SWITCH = 2
 
 
 class AccountMenu:
@@ -25,52 +32,130 @@ class AccountMenu:
         self.content = content
         self.prompt = prompt
         self.api = content.fetch.api
+        self.cache_key = 'account-info'
 
     @property
     def is_authenticated(self) -> bool:
         return self.api.credentials is not None and self.api.credentials.access_token != 'fake'  # noqa: S105
 
     async def info(self) -> dict:
-        return await self.content._cached('account_info', auth.account_info, TTL_LONG)
+        return await self.content._cached(
+            self.cache_key,
+            auth.account_info,
+            TTL_LONG,
+        )
+
+    async def _reload(self) -> None:
+        self.api.credentials = await auth.load_session()
+        await self.api.load_client()
+        self.content.cache.clear()
 
     def _options(self) -> dict:
-        hidden = {AccountAction.CONNECT} if self.is_authenticated else {AccountAction.DISCONNECT, AccountAction.SHOW}
-        return {o.action.value: o for o in ACCOUNT_OPTIONS if o.action not in hidden}
+        hidden = set()
+        if not self.is_authenticated:
+            hidden |= {AccountAction.DISCONNECT, AccountAction.SHOW}
 
-    async def show(self):
+        with db.connect(db.PATH) as cur:
+            if len(db.list_accounts(cur)) < MIN_ACCOUNTS_FOR_SWITCH:
+                hidden.add(AccountAction.SWITCH)
+            return {o.action.value: o for o in ACCOUNT_OPTIONS if o.action not in hidden}
+
+    async def _switch(self) -> None:
+        with db.connect(db.PATH) as cur:
+            active = db.active_id(cur)
+            rows = {
+                uid: MenuOption(
+                    AccountAction.SWITCH,
+                    login,
+                    'current account',
+                    ColorName.GREEN,
+                )
+                if uid == active
+                else MenuOption(AccountAction.SWITCH, login, 'switch to this account')
+                for uid, login in db.list_accounts(cur)
+            }
+
+            selected, _ = self.prompt.select(
+                rows,
+                mesg='Switch account',
+                preprocessor=self.prompt.formatter(rows),
+            )
+            if selected is None:
+                return
+
+            uid = next(uid for uid, option in rows.items() if option.label == selected.label)
+            if uid == active:
+                return
+
+            db.set_active(cur, uid)
+
+        # Transaction committed; load_session() now sees the new account.
+        try:
+            await self._reload()
+        except AuthError as e:
+            print(e)
+
+            # Restore the previous account.
+            with db.connect(db.PATH) as cur:
+                db.set_active(cur, active)
+
+    def _active_id(self) -> str | None:
+        with db.connect(db.PATH) as cur:
+            return db.active_id(cur)
+
+    def _current_login(self) -> str | None:
+        with db.connect(db.PATH) as cur:
+            uid = db.active_id(cur)
+            return next((login for acc_id, login in db.list_accounts(cur) if acc_id == uid), None)
+
+    async def show(self) -> MenuResult:
+        handlers = {
+            AccountAction.CONNECT: self._connect,
+            AccountAction.SWITCH: self._switch,
+            AccountAction.SHOW: self._show_details,
+            AccountAction.DISCONNECT: self._disconnect,
+        }
+
         while True:
             options = self._options()
             opt, keycode = self.prompt.select(
                 options,
-                mesg='Twitch account',
+                mesg=f'Twitch account <{self._current_login()}>',
                 preprocessor=self.prompt.formatter(options),
             )
             if opt is None:
-                # Esc goes back, anything else quits
+                # ESC goes back, anything else quits
                 return MenuNavigation.BACK if keycode == UserCancel(1) else keycode
+            if opt.action == AccountAction.BACK:
+                return MenuNavigation.BACK
 
-            match opt.action:
-                case AccountAction.CONNECT:
-                    await auth.login()
-                    self.api.credentials = await auth.load_session()
-                    await self.api.load_client()
-                    self.content.cache.clear()
-                case AccountAction.SHOW:
-                    options = await self.account_info_opts()
-                    selected, _ = self.prompt.menu.select(
-                        items=list(options.values()),
-                        mesg='> Account details\n> Hit enter to copy',
-                        preprocessor=self.prompt.formatter(options),
-                    )
-                    if selected:
-                        clipboard.copy(selected.description)
-                case AccountAction.DISCONNECT:
-                    if self.prompt.menu.confirm('Disconnect your Twitch account?'):
-                        await auth.logout()
-                        self.content.cache.clear()
-                        return 0  # nothing works without a session, so exit
-                case AccountAction.BACK:
-                    return MenuNavigation.BACK
+            if handler := handlers.get(opt.action):
+                result = await handler()
+                if result is not None:  # None means: stay in this menu
+                    return result
+
+    async def _connect(self) -> None:
+        await auth.login()
+        await self._reload()
+
+    async def _show_details(self) -> None:
+        rows = await self.account_info_opts()
+        selected, _ = self.prompt.menu.select(
+            items=list(rows.values()),
+            mesg='> Account details\n> Hit enter to copy',
+            preprocessor=self.prompt.formatter(rows),
+        )
+        if selected:
+            clipboard.copy(selected.description)
+
+    async def _disconnect(self) -> int | None:
+        if not self.prompt.menu.confirm(f'Disconnect <{self._current_login()}> Twitch account?'):
+            return None
+        await auth.logout()
+        if self._active_id() is None:
+            return 0  # no accounts left, nothing works
+        await self._reload()
+        return None
 
     async def account_info_opts(self) -> dict[str, MenuOption]:
         acc = format_account(await self.info())

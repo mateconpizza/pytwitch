@@ -31,11 +31,11 @@ class LocalItem(Protocol):
 
 
 @dataclass
-class LocalFollowed:
+class LocalFollowedChannel:
     broadcaster_id: str
     broadcaster_login: str
     broadcaster_name: str
-    added_at: str
+    followed_at: str
     markup: bool = True
     live: bool = False
     playable: bool = False
@@ -137,7 +137,7 @@ class LocalStreamFollowed(FollowedStream):
 
 @dataclass
 class LocalGameFollowed(Game):
-    added_at: str = ''
+    followed_at: str = ''
 
     @property
     def name_str(self) -> str:

@@ -18,6 +18,7 @@ from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
 from twitch.decorator import spinner
+from twitch.options import RenderOpts
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -105,7 +106,9 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         fetcher=fetcher,
         menu=menu,
         player_args=args.args,
-        markup=args.no_markup,
-        ansi=args.no_ansi,
         dev=args.dev,
+        render=RenderOpts(
+            markup=args.no_markup,
+            ansi=args.no_ansi,
+        ),
     )

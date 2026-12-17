@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
 from typing import TYPE_CHECKING
 from typing import Any
 
@@ -21,7 +20,7 @@ from twitch.options import MenuNavigation
 from twitch.options import MenuOption
 from twitch.options import MenuResult
 from twitch.options import StreamAction
-from twitch.options import dataclass_to_menu_options
+from twitch.options import model_to_menu_opts
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -58,12 +57,7 @@ class Views:
         return await self._list(*await self.content.local_channels())
 
     async def show_local_games(self) -> MenuResult:
-        return await self.show_followed_games(
-            *await self.content.local.games.process(
-                self.content.markup,
-                self.content.ansi,
-            )
-        )
+        return await self.show_followed_games(*await self.content.local.games.process())
 
     async def show_streams_and_channels(self):
         return await self.run(*await self.content.channels_and_streams())
@@ -310,7 +304,7 @@ class Views:
         if option.action == FollowAction.UNFOLLOW:
             return await self.actions.unfollow_game(item.game_id)
 
-        game = await self.content.fetch.game_by_id(item.game_id)
+        game = await self.content.fetch.game_by_id(item.game_id, self.content.render)
         if not game:
             log.warning('game not found: id=%s', item.game_id)
             return MenuNavigation.BACK
@@ -334,7 +328,7 @@ class Views:
 
             if isinstance(selected, FollowMenuOption):
                 if selected.action == FollowAction.FOLLOW:
-                    game = await self.content.fetch.game_by_id(game_id)
+                    game = await self.content.fetch.game_by_id(game_id, self.content.render)
                     if not game:
                         log.warning('game not found: id=%s', game_id)
                         return MenuNavigation.BACK
@@ -353,7 +347,7 @@ class Views:
                 return result
 
     async def show_info(self, item) -> MenuResult:
-        rows = dataclass_to_menu_options(
+        rows = model_to_menu_opts(
             item,
             StreamAction.INFO,
             labels={
@@ -377,29 +371,29 @@ class Views:
 
         if 'started_at' in rows:
             started_time = MenuOption(
-                StreamAction.INFO,
-                'StartedTime',
-                fmt.calculate_live_time(item.started_at),
+                action=StreamAction.INFO,
+                label='StartedTime',
+                description=fmt.calculate_live_time(item.started_at),
             )
             rows = {'started_time': started_time} | rows
 
         # url goes first, and may be a property rather than a field
         if hasattr(item, 'url'):
-            url = MenuOption(StreamAction.INFO, 'URL', str(item.url))
+            url = MenuOption(action=StreamAction.INFO, label='URL', description=str(item.url))
             rows = {'url': url} | rows
 
         # sanitize for display without modifying the cached item
         if 'title' in rows:
-            rows['title'] = replace(rows['title'], description=fmt.sanitize(item.title))
+            rows['title'] = rows['title'].model_copy(update={'description': fmt.sanitize(item.title)})
 
         if 'language' in rows:
-            rows['language'] = replace(rows['language'], description=item.language.upper())
+            rows['language'] = rows['language'].model_copy(update={'description': item.language.upper()})
 
         if 'followed_at' in rows:
             rows['followed_since'] = MenuOption(
-                StreamAction.INFO,
-                'FollowedSince',
-                fmt.calculate_live_time(item.followed_at),
+                action=StreamAction.INFO,
+                label='FollowedSince',
+                description=fmt.calculate_live_time(item.followed_at),
             )
 
         while True:

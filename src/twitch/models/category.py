@@ -4,34 +4,37 @@ from __future__ import annotations
 
 from collections.abc import Mapping  # noqa: TC003
 
-from pydantic.dataclasses import dataclass
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
-from pyselector.markup import PangoSpan
 
 from twitch import fmt
 from twitch.constants import LIVE_ICON
+from twitch.models import Renderable
 from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
 from twitch.models.streams import FollowedStream  # noqa: TC001
+from twitch.options import RenderOpts
 
 
-@dataclass
-class Category:
+class Category(BaseModel, Renderable):
+    model_config = ConfigDict(extra='ignore')
+
     id: str
     name: str
     channels: Mapping[str, FollowedStream | FollowedChannelInfo]
-    markup: bool = True
+    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
     playable: bool = False
-    ansi: bool = False
 
     def __hash__(self) -> int:
         return hash(self.name)
 
     def channels_live(self) -> int:
-        return sum(1 for c in self.channels.values() if c.live)
+        return sum(1 for channel in self.channels.values() if channel.live)
 
     def total_viewers(self) -> int:
-        return sum(c.viewer_count for c in self.channels.values())
+        return sum(channel.viewer_count for channel in self.channels.values())
 
     def live(self) -> bool:
         return self.channels_live() > 0
@@ -47,17 +50,14 @@ class Category:
     def viewers_fmt(self) -> str:
         if self.channels_live() == 0:
             return ''
-        return str(
-            PangoSpan(
-                f'{fmt.number(self.total_viewers())} viewers',
-                font_variant=PangoMarkup.FontVariant.SMALL_CAPS,
-                size=PangoMarkup.Size.SMALL,
-                weight=PangoMarkup.Weight.BOLD,
-                foreground=ColorName.YELLOW.hex,
-                fg_ansi=ColorName.YELLOW,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+
+        return self._span(
+            f'{fmt.number(self.total_viewers())} viewers',
+            font_variant=PangoMarkup.FontVariant.SMALL_CAPS,
+            size=PangoMarkup.Size.SMALL,
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.YELLOW.hex,
+            fg_ansi=ColorName.YELLOW,
         )
 
     @property
@@ -65,45 +65,32 @@ class Category:
         nlive = self.channels_live()
         if nlive == 0:
             return ''
-        live = f'{LIVE_ICON} {nlive} users'
-        return str(
-            PangoSpan(
-                live,
-                foreground=ColorName.RED.hex,
-                fg_ansi=ColorName.RED,
-                size=PangoMarkup.Size.MEDIUM,
-                weight=PangoMarkup.Weight.HEAVY,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+
+        return self._span(
+            f'{LIVE_ICON} {nlive} users',
+            foreground=ColorName.RED.hex,
+            fg_ansi=ColorName.RED,
+            size=PangoMarkup.Size.MEDIUM,
+            weight=PangoMarkup.Weight.HEAVY,
         )
 
     def offline_fmt(self) -> str:
-        return str(
-            PangoSpan(
-                f'{LIVE_ICON} Offline',
-                foreground=ColorName.GREY.hex,
-                fg_ansi=ColorName.GREY,
-                size=PangoMarkup.Size.X_LARGE,
-                sub=True,
-                alpha='45%',
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            f'{LIVE_ICON} Offline',
+            foreground=ColorName.GREY.hex,
+            fg_ansi=ColorName.GREY,
+            size=PangoMarkup.Size.X_LARGE,
+            sub=True,
+            alpha='45%',
         )
 
     @property
     def name_fmt(self) -> str:
-        name = fmt.sanitize(self.name)
-        return str(
-            PangoSpan(
-                name,
-                weight=PangoMarkup.Weight.BOLD,
-                size=PangoMarkup.Size.LARGE,
-                fg_ansi=ColorName.CYAN,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            fmt.sanitize(self.name),
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.LARGE,
+            fg_ansi=ColorName.CYAN,
         )
 
     def online_str(self) -> str:
@@ -116,25 +103,21 @@ class Category:
         return self.online_str() if self.live() else self.offline_str()
 
 
-@dataclass
-class Game:
+class Game(BaseModel, Renderable):
+    model_config = ConfigDict(extra='ignore')
+
     id: str
     name: str
     box_art_url: str
     igdb_id: str | None = None
-    markup: bool = False
-    ansi: bool = False
+    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
 
     @property
     def name_str(self) -> str:
-        return str(
-            PangoSpan(
-                fmt.sanitize(self.name),
-                weight=PangoMarkup.Weight.BOLD,
-                size=PangoMarkup.Size.MEDIUM,
-                markup=self.markup,
-                ansi=self.ansi,
-            )
+        return self._span(
+            fmt.sanitize(self.name),
+            weight=PangoMarkup.Weight.BOLD,
+            size=PangoMarkup.Size.MEDIUM,
         )
 
     def __str__(self) -> str:

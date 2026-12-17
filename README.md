@@ -105,6 +105,8 @@ pytwitch --logout
 
 This revokes the access token and deletes the saved file. To also remove the app from your Twitch account, click `Disconnect` in [Twitch Connections](https://www.twitch.tv/settings/connections).
 
+### Misc
+
 <details>
 <summary><strong>Development</strong></summary>
 
@@ -123,7 +125,7 @@ pytwitch --env path/to/.env
 - The token needs the `user:read:follows` scope. You can get one from [Twitch token generator](https://twitchtokengenerator.com/).
 - The token is not refreshed. When it expires, generate a new one.
 
-### References
+#### References
 
 - [Twitch API](https://dev.twitch.tv/docs/api/)
 - [Twitch API Reference](https://dev.twitch.tv/docs/api/reference)
@@ -142,6 +144,6 @@ pytwitch --env path/to/.env
 - [x] Better logging
 - [x] Update GIFs
 - [x] Update `argparse` help
-- [x] Display `keybinds`
+- [x] ~~Display `keybinds`~~
 
 </details>

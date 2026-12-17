@@ -5,13 +5,13 @@ import logging
 import os
 import time
 import webbrowser
-from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
 from pydantic import BaseModel
+from pydantic import ConfigDict
 
 from twitch import db
 from twitch.__about__ import __appname__
@@ -171,17 +171,19 @@ async def account_info() -> dict:
     return info
 
 
-@dataclass
-class AccountInfo:
+class AccountInfo(BaseModel):
+    model_config = ConfigDict(extra='ignore')
+
     id: int
     account: str
     permission: str
     token_expires: str
 
 
-def format_account(info: dict) -> AccountInfo:
-    hours, seconds = divmod(info['expires_in'], 3600)
-    minutes = seconds // 60
+def build_account_info(info: dict) -> AccountInfo:
+    hours, remainder = divmod(info['expires_in'], 3600)
+    minutes = remainder // 60
+
     return AccountInfo(
         account=info['login'],
         id=info['user_id'],

@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from abc import ABC
 from abc import abstractmethod
-from dataclasses import replace
 from datetime import UTC
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -24,6 +23,7 @@ if TYPE_CHECKING:
     from twitch.cache import AsyncTTLCache
     from twitch.client import Fetcher
     from twitch.models.category import Game
+    from twitch.options import RenderOpts
 
 log = logging.getLogger(__name__)
 
@@ -38,16 +38,15 @@ class DatabaseStore(ABC, Generic[T]):
     table: db.Table
     cache_name: str
 
-    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, markup: bool, ansi: bool) -> None:
+    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: RenderOpts) -> None:
         self.fetch = fetcher
         self.cache = cache
-        self.markup = markup
-        self.ansi = ansi
+        self.render = render
         self._cache_keys: set[Hashable] = {self.cache_key}
 
     @property
     def cache_key(self) -> tuple[str, bool, bool]:
-        return (self.cache_name, self.markup, self.ansi)
+        return (self.cache_name, self.render.markup, self.render.ansi)
 
     def register_key(self, key: Hashable) -> Hashable:
         self._cache_keys.add(key)
@@ -97,8 +96,8 @@ class GamesStore(DatabaseStore[LocalGameFollowed]):
 
     @spinner('Loading local games with live streams...')
     @fake_delay(1.0)
-    async def process(self, markup: bool, ansi: bool) -> tuple[dict[str, LocalGameFollowed], str]:
-        data = [replace(game, markup=markup, ansi=ansi) for game in await self._entries()]
+    async def process(self) -> tuple[dict[str, LocalGameFollowed], str]:
+        data = [channel.model_copy(update={'render': self.render}) for channel in await self._entries()]
         items = {g.name: g for g in sorted(data, key=lambda g: g.name.casefold())}
         if not items:
             return items, '> No local games found'
@@ -144,13 +143,13 @@ class ChannelsStore(DatabaseStore[LocalFollowedChannel]):
 
     @spinner('Loading local channels...')
     @fake_delay(1.0)
-    async def process(self, markup: bool, ansi: bool):
-        data = [replace(channel, markup=markup, ansi=ansi) for channel in await self._entries()]
+    async def process(self):
+        data = [channel.model_copy(update={'render': self.render}) for channel in await self._entries()]
         items = {channel.broadcaster_name: channel for channel in sorted(data, key=lambda c: c.name.casefold())}
         if not items:
             return items, '> No local channels found'
 
-        items = await self.fetch.update_local_followed(items)
+        items = await self.fetch.update_local_followed(items, self.render)
         return items, f'> Showing ({len(items)}) local channels'
 
     async def _entries(self) -> list[LocalFollowedChannel]:
@@ -161,7 +160,7 @@ class ChannelsStore(DatabaseStore[LocalFollowedChannel]):
             return db.list_channels(cur, acc.id)
 
     async def follow(self, item) -> None:
-        channel = await self.fetch.get_channel_info(item.user_id, self.markup, self.ansi)
+        channel = await self.fetch.get_channel_info(item.user_id, self.render)
         if not channel:
             log.warning('follow: channel info not found. id=%s name=%s', item.user_id, item.name)
             return
@@ -187,6 +186,6 @@ class ChannelsStore(DatabaseStore[LocalFollowedChannel]):
 class Local:
     """Local data access"""
 
-    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, markup: bool, ansi: bool) -> None:
-        self.games = GamesStore(fetcher, cache, markup, ansi)
-        self.channels = ChannelsStore(fetcher, cache, markup, ansi)
+    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: RenderOpts) -> None:
+        self.games = GamesStore(fetcher, cache, render)
+        self.channels = ChannelsStore(fetcher, cache, render)

@@ -63,6 +63,7 @@ class StreamAction(StrEnum):
     QUIT = 'quit'
     OPEN = 'open'
     BACK = 'back'
+    UPCOMING = 'upcoming'
 
 
 class MediaAction(StrEnum):
@@ -71,10 +72,16 @@ class MediaAction(StrEnum):
     INFO = 'info'
 
 
+class FollowAction(StrEnum):
+    FOLLOW = 'FOLLOW'
+    UNFOLLOW = 'UNFOLLOW'
+
+
 class BrowseAction(StrEnum):
     STREAMS = 'streams'
     CHANNELS = 'channels'
     CHANNELS_AND_STREAMS = 'channels_streams'
+    UPCOMING = 'upcoming'
     GAMES = 'games'
     TOP_STREAMS = 'top_streams'
     TOP_GAMES = 'top_games'
@@ -143,6 +150,11 @@ STREAM_OPTIONS = (
         description='browse videos from this channel',
     ),
     MenuOption(
+        action=StreamAction.UPCOMING,
+        label='Upcoming',
+        description="view this channel's upcoming streams",
+    ),
+    MenuOption(
         action=StreamAction.INFO,
         label='Info',
         description='show stream and channel details',
@@ -199,13 +211,18 @@ BROWSE_OPTIONS = (
     ),
     MenuOption(
         action=BrowseAction.GAMES,
-        label='Games',
+        label='Followed Games',
         description='show games with their live streams',
     ),
     MenuOption(
         action=BrowseAction.CHANNELS_AND_STREAMS,
         label='Channels and Streams',
         description='show channels with their live status',
+    ),
+    MenuOption(
+        action=BrowseAction.UPCOMING,
+        label='Upcoming Streams',
+        description='view upcoming streams from followed channels',
     ),
     MenuOption(
         action=BrowseAction.LOCAL_CHANNELS,
@@ -322,11 +339,6 @@ def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8) -> s
     )
 
     return f'  {label}  {description}'
-
-
-class FollowAction(StrEnum):
-    FOLLOW = 'FOLLOW'
-    UNFOLLOW = 'UNFOLLOW'
 
 
 class FollowMenuOption(BaseModel, Renderable):

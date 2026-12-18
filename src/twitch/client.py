@@ -16,6 +16,7 @@ from twitch.models.category import Category
 from twitch.models.category import Game
 from twitch.models.channels import Channel
 from twitch.models.channels import ChannelInfo
+from twitch.models.channels import ChannelSchedule
 from twitch.models.channels import FollowedChannel
 from twitch.models.channels import FollowedChannelInfo
 from twitch.models.content import FollowedContentClip
@@ -189,6 +190,16 @@ class Fetcher:
                 break
             task.append(create(self.api.content.get_streams_by_game_id(int(game.id), max_items=max_streams)))
         return await asyncio.gather(*task)
+
+    @astimeit
+    @spinner("Fetching channel's schedule...")
+    @fake_delay(0.5)
+    async def _upcoming_events(self) -> dict[str, ChannelSchedule] | None:
+        broadcaster_ids = await self.api.channels.ids()
+        if len(broadcaster_ids) == 0:
+            return None
+        data = await self.api.channels.schedules(broadcaster_ids, days=7)
+        return {k: ChannelSchedule(**v) for k, v in data.items()}
 
     @astimeit
     @spinner('Fetching channel info...')

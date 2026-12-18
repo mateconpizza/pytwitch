@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import typing
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -15,6 +19,7 @@ from tenacity import stop_after_attempt
 from tenacity import wait_fixed
 
 if typing.TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Iterator
 
     from twitch.auth import Credentials
@@ -73,8 +78,9 @@ class API:
             'Authorization': f'Bearer {self.credentials.access_token}',
         }
 
-    def _set_params(self, params: QueryParamTypes, requested_items: int) -> QueryParamTypes:
-        params['first'] = min(MAX_ITEMS_PER_REQUEST, requested_items)
+    def _set_params(self, params: QueryParamTypes, requested_items: int, *, set_first: bool = True) -> QueryParamTypes:
+        if set_first:
+            params['first'] = min(MAX_ITEMS_PER_REQUEST, requested_items)
         log.debug('params: %s', params)
         return params
 
@@ -301,9 +307,7 @@ class Channels:
         return data
 
     async def all(self) -> list[dict[str, Any]]:
-        """
-        Gets a list of broadcasters that the specified user follows.
-        """
+        """Gets a list of broadcasters that the specified user follows."""
         # https://dev.twitch.tv/docs/api/reference/#get-followed-channels
         max_followed_channels = 500
         log.debug(f'getting list that user follows, max={max_followed_channels}')
@@ -312,10 +316,8 @@ class Channels:
         response = await self.api.request_get(endpoint, params, max_items=max_followed_channels)
         return response['data']
 
-    async def ids(self) -> list[int]:
-        """
-        Gets a list of broadcasters's ids that the specified user follows.
-        """
+    async def ids(self) -> list[str]:
+        """Gets a list of broadcasters's ids that the specified user follows."""
         # https://dev.twitch.tv/docs/api/reference/#get-followed-channels
         max_followed_channels = 500
         log.debug(f'getting list that user follows, max={max_followed_channels}')
@@ -325,9 +327,7 @@ class Channels:
         return [c['broadcaster_id'] for c in response['data']]
 
     async def get_info(self, user_id: int) -> list[dict[str, Any]]:
-        """
-        Fetches information about one channel.
-        """
+        """Fetches information about one channel."""
         # https://dev.twitch.tv/docs/api/reference#get-channel-information
         log.debug('getting information about channel')
         endpoint = URL('channels')
@@ -336,9 +336,7 @@ class Channels:
         return response['data']
 
     async def info_ids(self, broadcaster_ids: list[str]) -> list[dict[str, Any]]:
-        """
-        Gets information about more channels.
-        """
+        """Gets information about more channels."""
         # https://dev.twitch.tv/docs/api/reference#get-channel-information
         data: list[dict[str, Any]] = []
         endpoint = URL('channels')
@@ -347,6 +345,50 @@ class Channels:
             response = await self.api.request_get(endpoint, {'broadcaster_id': batch})
             data.extend(response.get('data', []))
         return data
+
+    async def schedule(self, broadcaster_id: str, days: int = 15) -> dict[str, Any] | None:
+        """Schedule of a channel, with only the segments that start within `days` days."""
+        # https://dev.twitch.tv/docs/api/reference/schedule
+        now = datetime.now(UTC)
+        end = now + timedelta(days=days)
+        params = {
+            'broadcaster_id': broadcaster_id,
+            'start_time': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
+            'first': 25,
+        }
+        segments: list[dict[str, Any]] = []
+
+        while True:
+            try:
+                response = await self.api.send_request(
+                    self.api.base_url.join('schedule'),
+                    params,
+                    timeout=10,
+                )
+            except httpx.HTTPStatusError as e:
+                log.debug('schedule: status=%s body=%s', e.response.status_code, e.response.text)
+                return None
+
+            page = response.json()
+            data = page['data']
+
+            page_segments = data.get('segments') or []
+            in_range = [s for s in page_segments if datetime.fromisoformat(s['start_time']) < end]
+            segments.extend(in_range)
+
+            cursor = page.get('pagination', {}).get('cursor')
+            # segments are chronological, so if some were cut by `end`, there is nothing more to fetch
+            if not cursor or len(in_range) < len(page_segments):
+                data['segments'] = segments
+                return data
+
+            params = {**params, 'after': cursor}
+
+    async def schedules(self, broadcaster_ids: Iterable[str], days: int = 15) -> dict[str, dict]:
+        results = await asyncio.gather(
+            *(self.schedule(broadcaster_id=uid, days=days) for uid in dict.fromkeys(broadcaster_ids))
+        )
+        return {data['broadcaster_id']: data for data in results if data}
 
 
 class TwitchApi(API):

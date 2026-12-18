@@ -9,8 +9,12 @@ from twitch.cache import TTL_LONG
 from twitch.cache import TTL_LONGER
 from twitch.cache import TTL_SHORT
 from twitch.cache import AsyncTTLCache
+from twitch.models.channels import ChannelSchedule
+from twitch.models.channels import Segment
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from collections.abc import Iterable
     from collections.abc import Mapping
 
     from twitch.client import Fetcher
@@ -176,4 +180,77 @@ class Content:
         return await self.fetch.local_games_with_streams(
             games=games.values(),
             r=self.render,
+        )
+
+    def _schedule_events(
+        self,
+        channels: Iterable[ChannelSchedule],
+        *,
+        key: Callable[[ChannelSchedule, Segment], str],
+    ) -> dict[str, Segment]:
+        pairs = [(channel, segment) for channel in channels for segment in channel.segments or []]
+
+        if not pairs:
+            return {}
+
+        width = max(len(channel.broadcaster_name) for channel, _ in pairs)
+
+        events = {}
+
+        for channel, segment in sorted(pairs, key=lambda pair: pair[1].start_time):
+            segment.broadcaster_name = channel.broadcaster_name
+            segment.name_width = width
+            segment.render = self.render
+            events[key(channel, segment)] = segment
+
+        return events
+
+    async def upcoming_event(self, user_id: str):
+        data = await self._load_upcoming_event(user_id)
+
+        if not data or not data.get('segments'):
+            return {}, '> No upcoming event found'
+
+        channel = ChannelSchedule(
+            broadcaster_id=data['broadcaster_id'],
+            broadcaster_login=data['broadcaster_login'],
+            broadcaster_name=data['broadcaster_name'],
+            segments=[Segment(**segment, render=self.render) for segment in data['segments']],
+        )
+
+        events = self._schedule_events(
+            [channel],
+            key=lambda _channel, segment: segment.title,
+        )
+
+        return events, f'<{channel.broadcaster_name}> schedule'
+
+    async def _load_upcoming_event(self, user_id: str, days: int = 30):
+        return await self._cached(
+            ('upcoming-event', user_id),
+            lambda: self.fetch.api.channels.schedule(
+                broadcaster_id=user_id,
+                days=days,
+            ),
+            TTL_LONGER,
+        )
+
+    async def all_upcoming_events(self):
+        channels = await self._load_all_upcoming_events()
+
+        events = self._schedule_events(
+            channels.values() if channels else [],
+            key=lambda channel, segment: f'{channel.broadcaster_id}:{segment.id}',
+        )
+
+        if not events:
+            return {}, '> No upcoming events found'
+
+        return events, f'> Upcoming streams ({len(events)})'
+
+    async def _load_all_upcoming_events(self) -> Mapping[str, ChannelSchedule]:
+        return await self._cached(
+            'all-upcoming-events',
+            self.fetch._upcoming_events,
+            TTL_LONGER,
         )

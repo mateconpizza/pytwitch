@@ -23,6 +23,8 @@ from twitch.options import StreamAction
 from twitch.options import model_to_menu_opts
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable
+    from collections.abc import Callable
     from collections.abc import Mapping
 
     from twitch.app.actions import Actions
@@ -70,6 +72,12 @@ class Views:
 
     async def show_clips(self, item) -> MenuResult:
         return await self._pick_and_play(*await self.content.clips(item))
+
+    async def show_upcoming_event(self, item: FollowedStream) -> MenuResult:
+        return await self._show_upcoming_events(lambda: self.content.upcoming_event(item.user_id))
+
+    async def show_all_upcoming_events(self) -> MenuResult:
+        return await self._show_upcoming_events(self.content.all_upcoming_events)
 
     async def show_top_streams(self) -> MenuResult:
         streams = {s.name: s for s in await self.content.top_streams()}
@@ -405,3 +413,9 @@ class Views:
             if selected is None:
                 return MenuNavigation.BACK
             clipboard.copy(selected.description)
+
+    async def _show_upcoming_events(self, fetch: Callable[[], Awaitable[tuple[Any, ...]]]) -> MenuResult:
+        while True:
+            selected, _keycode = self.prompt.select(*await fetch())
+            if not selected:
+                return MenuNavigation.BACK

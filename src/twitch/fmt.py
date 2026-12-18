@@ -15,10 +15,6 @@ def date(dt_string: str) -> str:
     return dt.strftime('%Y-%m-%d: %H:%M')
 
 
-def stringify(items: dict[str, Any], sep: str) -> list[str]:
-    return [f'{k:<18}{sep}\t{v!s:<30}' for k, v in items.items()]
-
-
 def format_value(value: Any) -> str:
     if isinstance(value, bool):
         return 'Yes' if value else 'No'
@@ -31,13 +27,13 @@ def date_diff_in_seconds(dt2: datetime, dt1: datetime) -> int:
 
 
 def dhms_from_seconds(seconds: int) -> str:
-    minutes, seconds = divmod(seconds, 60)
+    minutes, _seconds = divmod(seconds, 60)
     hours, minutes = divmod(minutes, 60)
     days, hours = divmod(hours, 24)
-    if days > 0:
+    if days:
         return f'{days} days, {hours} hrs.'
-    if hours > 0:
-        return f'{hours} hrs.'
+    if hours:
+        return f'{hours} hrs., {minutes} min.'
     return f'{minutes} min.'
 
 
@@ -46,6 +42,16 @@ def calculate_live_time(dt: str) -> str:
     started_at = datetime.fromisoformat(dt).replace(tzinfo=UTC)
     live_since = dhms_from_seconds(date_diff_in_seconds(datetime.now(UTC), started_at))
     return f'{live_since} ago'
+
+
+def time_until(dt: datetime) -> str:
+    """Return the time until a scheduled datetime."""
+    seconds = int((dt - datetime.now(UTC)).total_seconds())
+
+    if seconds <= 0:
+        return 'starting now' if seconds == 0 else 'started'
+
+    return f'in {dhms_from_seconds(seconds)}'
 
 
 def sanitize(s: str) -> str:

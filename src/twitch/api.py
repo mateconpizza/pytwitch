@@ -146,43 +146,80 @@ class Content:
     def __init__(self, api: API) -> None:
         self.api = api
 
-    async def get_clips(self, user_id: int) -> list[dict[str, Any]]:
+    async def get_user_clips(self, user_id: str) -> list[dict[str, Any]]:
         """Gets one or more video clips that were captured from streams."""
+        return await self._get_clips({'broadcaster_id': user_id, 'is_featured': True}, 'user_id', user_id)
+
+    async def get_game_clips(self, game_id: str) -> list[dict[str, Any]]:
+        """Gets one or more video clips that were captured from streams."""
+        return await self._get_clips({'game_id': game_id}, 'game_id', game_id)
+
+    async def _get_clips(self, params: dict[str, Any], source: str, source_id: str) -> list[dict[str, Any]]:
         # https://dev.twitch.tv/docs/api/reference#get-clips
         endpoint = URL('clips')
-        params = {'broadcaster_id': user_id, 'is_featured': True}
         response = await self.api.request_get(
             endpoint,
             params,
             max_items=MAX_ITEMS_PER_REQUEST,
         )
         data = response['data']
-        log.info("got user_id='%s' clips len='%s'", user_id, len(data))
+        log.info("got %s='%s' clips len='%s'", source, source_id, len(data))
         return data
 
-    async def get_videos(self, user_id: int) -> list[dict[str, Any]]:
-        """
-        Gets information about one or more published videos.
-
-        Args:
-            user_id (str): The ID of the user.
-            highlight (bool, optional): A flag indicating whether to retrieve only highlights (default is False).
-
-        Returns:
-            TwitchChannelVideos: An iterable containing information about the videos.
-        """
-        # https://dev.twitch.tv/docs/api/reference#get-videos
-        log.debug("getting user_id='%s' videos", user_id)
-        endpoint = URL('videos')
-        params = {
-            'user_id': user_id,
-            'period': 'week',
-            'type': 'archive',
-        }
-        response = await self.api.request_get(endpoint, params, max_items=50)
+    async def get_clip(self, clip_id: str) -> dict[str, Any] | None:
+        """Get a clip by its ID."""
+        # https://dev.twitch.tv/docs/api/reference#get-clips
+        endpoint = URL('clips')
+        response = await self.api.request_get(
+            endpoint,
+            {'id': clip_id},
+        )
         data = response['data']
-        log.info("got user_id='%s' videos len='%s'", user_id, len(data))
+
+        log.info("got clip_id='%s'", clip_id)
+        return data[0] if data else None
+
+    async def _get_videos(self, params: dict[str, Any], source: str, source_id: str) -> list[dict[str, Any]]:
+        """Gets information about specified categories or games."""
+        # https://dev.twitch.tv/docs/api/reference/games
+        endpoint = URL('videos')
+        response = await self.api.request_get(
+            endpoint,
+            params,
+            max_items=50,
+        )
+        data = response['data']
+
+        log.info("got %s='%s' videos len='%s'", source, source_id, len(data))
         return data
+
+    async def get_user_videos(self, user_id: str) -> list[dict[str, Any]]:
+        """Get recently published VODs from a broadcaster."""
+        log.debug("getting user_id='%s' videos", user_id)
+
+        return await self._get_videos(
+            {
+                'user_id': user_id,
+                'period': 'week',
+                'type': 'archive',
+            },
+            'user_id',
+            user_id,
+        )
+
+    async def get_game_videos(self, game_id: str) -> list[dict[str, Any]]:
+        """Get popular videos from a game category."""
+        log.debug("getting game_id='%s' videos", game_id)
+
+        return await self._get_videos(
+            {
+                'game_id': game_id,
+                'period': 'week',
+                'sort': 'views',
+            },
+            'game_id',
+            game_id,
+        )
 
     async def search_categories(self, query: str) -> list[dict[str, Any]]:
         """

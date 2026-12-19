@@ -50,7 +50,7 @@ class App:
             BrowseAction.CHANNELS: views.show_channels,
             BrowseAction.GAMES: views.show_local_games,
             BrowseAction.CHANNELS_AND_STREAMS: views.show_streams_and_channels_back,
-            BrowseAction.UPCOMING: views.show_all_upcoming_events,
+            BrowseAction.UPCOMING_STREAMS: views.show_all_upcoming_events,
             BrowseAction.LOCAL_CHANNELS: views.show_local_channels,
             BrowseAction.TOP_STREAMS: views.show_top_streams,
             BrowseAction.TOP_GAMES: views.show_top_games,

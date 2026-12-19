@@ -110,15 +110,29 @@ class Fetcher:
     @spinner('Fetching videos...')
     @fake_delay(0.7)
     async def videos(self, user_id: str, r: RenderOpts) -> Iterable[FollowedContentVideo]:
-        data = await self.api.content.get_videos(user_id=int(user_id))
+        data = await self.api.content.get_user_videos(user_id=user_id)
         return (FollowedContentVideo(**video, render=r) for video in data)
 
     @astimeit
     @spinner('Fetching clips...')
     @fake_delay(0.7)
     async def clips(self, user_id: str, r: RenderOpts) -> Iterable[FollowedContentClip]:
-        data = await self.api.content.get_clips(user_id=int(user_id))
+        data = await self.api.content.get_user_clips(user_id=user_id)
         return (FollowedContentClip(**clip, render=r) for clip in data)
+
+    @astimeit
+    @spinner('Fetching game clips...')
+    @fake_delay(0.7)
+    async def game_clips(self, game_id: str, r: RenderOpts) -> Iterable[FollowedContentClip]:
+        data = await self.api.content.get_game_clips(game_id=game_id)
+        return (FollowedContentClip(**clip, render=r) for clip in data)
+
+    @astimeit
+    @spinner('Fetching game videos...')
+    @fake_delay(0.7)
+    async def game_videos(self, game_id: str, r: RenderOpts) -> Iterable[FollowedContentVideo]:
+        data = await self.api.content.get_game_videos(game_id=game_id)
+        return (FollowedContentVideo(**clip, render=r) for clip in data)
 
     @astimeit
     @spinner('Fetching streams...')
@@ -147,8 +161,7 @@ class Fetcher:
     @fake_delay(0.5)
     async def channels_by_query(self, query: str, r: RenderOpts, live_only: bool = True) -> list[Channel]:
         data = await self.api.content.search_channels(query, live_only=live_only)
-        data_sorted_by_live = sorted(data, key=lambda c: c['is_live'], reverse=True)
-        return [Channel(**item, render=r) for item in data_sorted_by_live if item['game_name']]
+        return [Channel(**item, render=r) for item in data if item['game_name']]
 
     @astimeit
     @spinner('Fetching top streams...')

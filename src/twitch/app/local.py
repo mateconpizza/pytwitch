@@ -12,6 +12,7 @@ from typing import Generic
 from typing import TypeVar
 
 from twitch import db
+from twitch import sort
 from twitch.decorator import fake_delay
 from twitch.decorator import spinner
 from twitch.models.local import LocalFollowedChannel
@@ -98,7 +99,7 @@ class GamesStore(DatabaseStore[LocalGameFollowed]):
     @fake_delay(1.0)
     async def process(self) -> tuple[dict[str, LocalGameFollowed], str]:
         data = [channel.model_copy(update={'render': self.render}) for channel in await self._entries()]
-        items = {g.name: g for g in sorted(data, key=lambda g: g.name.casefold())}
+        items = {g.name: g for g in data}
         if not items:
             return items, '> No local games found'
         return items, f'> Showing ({len(items)}) local followed games'
@@ -145,12 +146,12 @@ class ChannelsStore(DatabaseStore[LocalFollowedChannel]):
     @fake_delay(1.0)
     async def process(self):
         data = [channel.model_copy(update={'render': self.render}) for channel in await self._entries()]
-        items = {channel.broadcaster_name: channel for channel in sorted(data, key=lambda c: c.name.casefold())}
+        items = {channel.broadcaster_name: channel for channel in data}
         if not items:
             return items, '> No local channels found'
 
         items = await self.fetch.update_local_followed(items, self.render)
-        return items, f'> Showing ({len(items)}) local channels'
+        return sort.by(items, key=sort.by_most('viewer_count')), f'> Showing ({len(items)}) local channels'
 
     async def _entries(self) -> list[LocalFollowedChannel]:
         acc = self._account()

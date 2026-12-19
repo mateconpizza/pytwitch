@@ -8,6 +8,7 @@ from typing import Any
 from twitch import clipboard
 from twitch import fmt
 from twitch import opts
+from twitch import sort
 from twitch._exceptions import ItemNotPlaylableError
 from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
@@ -91,7 +92,10 @@ class Views:
             return opts.MenuNavigation.BACK
 
         items = {c.id: c for c in await self.content.search_channels(query)}
-        return await self._list(items, f'> Showing ({len(items)}) <channels> by query: "{query}"')
+        return await self._list(
+            sort.by(items, key=sort.by_live),
+            f'> Showing ({len(items)}) <channels> by query: "{query}"',
+        )
 
     async def show_by_game_query(self) -> opts.MenuResult:
         query = self.prompt.take_input(

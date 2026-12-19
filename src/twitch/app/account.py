@@ -7,16 +7,11 @@ from pyselector.colors import ColorName
 from twitch import auth
 from twitch import clipboard
 from twitch import db
+from twitch import opts
 from twitch._exceptions import AuthError
 from twitch.auth import build_account_info
 from twitch.cache import TTL_LONG
 from twitch.constants import UserCancel
-from twitch.options import ACCOUNT_OPTIONS
-from twitch.options import AccountAction
-from twitch.options import MenuNavigation
-from twitch.options import MenuOption
-from twitch.options import MenuResult
-from twitch.options import model_to_menu_opts
 
 if TYPE_CHECKING:
     from twitch.app.content import Content
@@ -53,28 +48,26 @@ class AccountMenu:
     def _options(self) -> dict:
         hidden = set()
         if not self.is_authenticated:
-            hidden |= {AccountAction.DISCONNECT, AccountAction.SHOW}
+            hidden |= {opts.AccountAction.DISCONNECT, opts.AccountAction.SHOW}
 
         with db.connect(db.PATH) as cur:
             if len(db.list_accounts(cur)) < MIN_ACCOUNTS_FOR_SWITCH:
-                hidden.add(AccountAction.SWITCH)
-            return {o.action.value: o for o in ACCOUNT_OPTIONS if o.action not in hidden}
+                hidden.add(opts.AccountAction.SWITCH)
+            return {o.action.value: o for o in opts.ACCOUNT_OPTIONS if o.action not in hidden}
 
     async def _switch(self) -> None:
         with db.connect(db.PATH) as cur:
             active = db.active_id(cur)
             rows = {
-                uid: MenuOption(
-                    action=AccountAction.SWITCH,
+                uid: opts.MenuOption(
+                    action=opts.AccountAction.SWITCH,
                     label=login,
                     description='current account',
                     label_color=ColorName.GREEN,
                 )
                 if uid == active
-                else MenuOption(
-                    action=AccountAction.SWITCH,
-                    label=login,
-                    description='switch to this account',
+                else opts.MenuOption(
+                    action=opts.AccountAction.SWITCH, label=login, description='switch to this account'
                 )
                 for uid, login in db.list_accounts(cur)
             }
@@ -112,12 +105,12 @@ class AccountMenu:
             uid = db.active_id(cur)
             return next((login for acc_id, login in db.list_accounts(cur) if acc_id == uid), None)
 
-    async def show(self) -> MenuResult:
+    async def show(self) -> opts.MenuResult:
         handlers = {
-            AccountAction.CONNECT: self._connect,
-            AccountAction.SWITCH: self._switch,
-            AccountAction.SHOW: self._show_details,
-            AccountAction.DISCONNECT: self._disconnect,
+            opts.AccountAction.CONNECT: self._connect,
+            opts.AccountAction.SWITCH: self._switch,
+            opts.AccountAction.SHOW: self._show_details,
+            opts.AccountAction.DISCONNECT: self._disconnect,
         }
 
         while True:
@@ -129,9 +122,9 @@ class AccountMenu:
             )
             if opt is None:
                 # ESC goes back, anything else quits
-                return MenuNavigation.BACK if keycode == UserCancel(1) else keycode
-            if opt.action == AccountAction.BACK:
-                return MenuNavigation.BACK
+                return opts.MenuNavigation.BACK if keycode == UserCancel(1) else keycode
+            if opt.action == opts.AccountAction.BACK:
+                return opts.MenuNavigation.BACK
 
             if handler := handlers.get(opt.action):
                 result = await handler()
@@ -161,11 +154,11 @@ class AccountMenu:
         await self._reload()
         return None
 
-    async def account_info_opts(self) -> dict[str, MenuOption]:
+    async def account_info_opts(self) -> dict[str, opts.MenuOption]:
         acc = build_account_info(await self.info())
-        return model_to_menu_opts(
+        return opts.model_to_menu_opts(
             acc,
-            action=AccountAction.SHOW,
+            action=opts.AccountAction.SHOW,
             labels={
                 'id': 'UserID',
                 'account': 'Account',

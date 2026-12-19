@@ -16,7 +16,7 @@ from pyselector.markup import PangoSpan
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 EXCLUDED_FIELDS = frozenset({'markup', 'ansi', 'local', 'live', 'playable'})
 

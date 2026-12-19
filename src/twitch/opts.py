@@ -1,4 +1,4 @@
-# twitch/options.py
+# twitch/opts.py
 
 from __future__ import annotations
 
@@ -24,13 +24,18 @@ from pyselector.markup import PangoMarkup
 
 from twitch import models
 from twitch.api_test import FIXTURES
-from twitch.models import EXCLUDED_FIELDS
-from twitch.models import Renderable
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Collection
     from collections.abc import Mapping
+
+    from pyselector.interfaces import MenuInterface
+
+
+menu_interface: MenuInterface | None = None
+
+LINE_SEP = '-' * 16
 
 
 class MenuNavigation(Enum):
@@ -88,6 +93,8 @@ class BrowseAction(StrEnum):
     QUERY_CHANNEL = 'search_channel'
     QUERY_GAME = 'search_game'
     LOCAL_CHANNELS = 'local_channels'
+    SEP = 'sep1'
+    SEP2 = 'sep2'
     ACCOUNT = 'account'
 
 
@@ -107,8 +114,14 @@ class GameAction(StrEnum):
     FOLLOW = 'follow'
 
 
+class ClipVideoAction(StrEnum):
+    PLAY = 'play'
+    INFO = 'info'
+    DOWNLOAD = 'download'
+
+
 class DevAction(StrEnum):
-    SEP = '-------'
+    SEP = LINE_SEP
     SAVE_JSON = 'save-as-json'
     SAVE_JSON_DATE = 'save-as-json-with-date'
     PRINT_JSON = 'print-as-json'
@@ -117,7 +130,7 @@ class DevAction(StrEnum):
     @property
     def display(self) -> tuple[str, str, ColorName]:
         return {
-            self.SEP: ('-', '---------', ColorName.DARK_CYAN),
+            self.SEP: ('-', LINE_SEP, ColorName.DARK_CYAN),
             self.SAVE_JSON: ('↓', 'SAVE JSON', ColorName.DARK_CYAN),
             self.SAVE_JSON_DATE: ('↓', 'SAVE JSON + DATE', ColorName.DARK_CYAN),
             self.PRINT_JSON: ('≡', 'PRINT JSON', ColorName.GREEN),
@@ -125,7 +138,7 @@ class DevAction(StrEnum):
         }[self]
 
 
-class MenuOption(BaseModel, Renderable):
+class MenuOption(BaseModel, models.Renderable):
     model_config = ConfigDict(extra='ignore')
 
     action: StreamAction | BrowseAction | AccountAction | DevAction | GameAction
@@ -137,36 +150,12 @@ class MenuOption(BaseModel, Renderable):
 
 
 STREAM_OPTIONS = (
-    MenuOption(
-        action=StreamAction.PLAY,
-        label='Play',
-        description='play stream with mpv',
-    ),
-    MenuOption(
-        action=StreamAction.GAME,
-        label='Game',
-        description='browse streams in this category',
-    ),
-    MenuOption(
-        action=StreamAction.CLIPS,
-        label='Clips',
-        description='browse clips from this channel',
-    ),
-    MenuOption(
-        action=StreamAction.VIDEOS,
-        label='Videos',
-        description='browse videos from this channel',
-    ),
-    MenuOption(
-        action=StreamAction.UPCOMING,
-        label='Upcoming',
-        description="view this channel's upcoming streams",
-    ),
-    MenuOption(
-        action=StreamAction.INFO,
-        label='Info',
-        description='show stream and channel details',
-    ),
+    MenuOption(action=StreamAction.PLAY, label='Play', description='play stream with mpv'),
+    MenuOption(action=StreamAction.GAME, label='Game', description='browse streams in this category'),
+    MenuOption(action=StreamAction.CLIPS, label='Clips', description='browse clips from this channel'),
+    MenuOption(action=StreamAction.VIDEOS, label='Videos', description='browse videos from this channel'),
+    MenuOption(action=StreamAction.UPCOMING, label='Upcoming', description="channel's upcoming streams"),
+    MenuOption(action=StreamAction.INFO, label='Info', description='stream and channel details'),
     MenuOption(
         action=StreamAction.FOLLOW,
         label='Follow',
@@ -197,12 +186,7 @@ STREAM_OPTIONS = (
         description='return to the previous menu',
         label_color=ColorName.LIGHT_GREY,
     ),
-    MenuOption(
-        action=StreamAction.QUIT,
-        label='Quit',
-        description='exit app',
-        label_color=ColorName.LIGHT_GREY,
-    ),
+    MenuOption(action=StreamAction.QUIT, label='Quit', description='exit app', label_color=ColorName.LIGHT_GREY),
 )
 
 
@@ -210,42 +194,43 @@ BROWSE_OPTIONS = (
     MenuOption(
         action=BrowseAction.STREAMS,
         label='Followed Streams',
-        description='show live streams from followed channels',
+        description='live streams from followed channels',
     ),
     MenuOption(
         action=BrowseAction.CHANNELS,
         label='Followed Channels',
-        description='show all channels you follow',
+        description='all channels you follow',
     ),
     MenuOption(
         action=BrowseAction.GAMES,
         label='Followed Games',
-        description='show games with their live streams',
-    ),
-    MenuOption(
-        action=BrowseAction.CHANNELS_AND_STREAMS,
-        label='Channels and Streams',
-        description='show channels with their live status',
-    ),
-    MenuOption(
-        action=BrowseAction.UPCOMING_STREAMS,
-        label='Upcoming Streams',
-        description='view upcoming streams from followed channels',
+        description='games with their live streams',
     ),
     MenuOption(
         action=BrowseAction.LOCAL_CHANNELS,
         label='Local Channels',
-        description='show channels saved locally',
+        description='channels saved locally',
     ),
+    MenuOption(
+        action=BrowseAction.UPCOMING_STREAMS,
+        label='Upcoming Streams',
+        description='upcoming streams from followed channels',
+    ),
+    MenuOption(
+        action=BrowseAction.CHANNELS_AND_STREAMS,
+        label='Streams and Local',
+        description='channels with their live status',
+    ),
+    MenuOption(action=BrowseAction.SEP, label=LINE_SEP, description=LINE_SEP * 2),
     MenuOption(
         action=BrowseAction.TOP_STREAMS,
         label='Top Streams',
-        description='show popular live streams',
+        description='popular live streams',
     ),
     MenuOption(
         action=BrowseAction.TOP_GAMES,
         label='Top Games',
-        description='show popular games',
+        description='popular games',
     ),
     MenuOption(
         action=BrowseAction.QUERY_CHANNEL,
@@ -257,6 +242,7 @@ BROWSE_OPTIONS = (
         label='Search Game',
         description='find games and categories',
     ),
+    MenuOption(action=BrowseAction.SEP2, label=LINE_SEP, description=LINE_SEP * 2),
     MenuOption(
         action=BrowseAction.ACCOUNT,
         label='Twitch Account',
@@ -382,7 +368,7 @@ def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8) -> s
     return f'  {label}  {description}'
 
 
-class FollowMenuOption(BaseModel, Renderable):
+class FollowMenuOption(BaseModel, models.Renderable):
     model_config = ConfigDict(frozen=True, extra='ignore')
 
     action: FollowAction
@@ -413,7 +399,7 @@ class FollowMenuOption(BaseModel, Renderable):
         return f'{icon} {label}'
 
 
-class DevOption(BaseModel, Renderable):
+class DevOption(BaseModel, models.Renderable):
     model_config = ConfigDict(frozen=True, extra='ignore')
 
     action: DevAction
@@ -494,11 +480,18 @@ class Dev(dict[str, DevOption]):
                     print(f'{key:<22}: {type(value).__module__}.{type(value).__qualname__}')  # noqa: T201
 
 
-def ask_filename() -> Path:
-    filename = input('filename (no ext): ').strip()
-    if not filename:
-        err = 'filename cannot be empty'
+def ask_filename() -> Path | None:
+    if not menu_interface:
+        err = 'menu interface not set'
         raise ValueError(err)
+
+    filename = menu_interface.input(
+        'filename: ',
+        mesg='> save as JSON file',
+    )
+    if not filename:
+        return None
+
     return Path(filename.replace(' ', '-'))
 
 
@@ -506,7 +499,7 @@ def model_to_menu_opts(
     instance: Any,
     action: StreamAction | BrowseAction | AccountAction,
     labels: Mapping[str, str] | None = None,
-    exclude: Collection[str] = EXCLUDED_FIELDS,
+    exclude: Collection[str] = models.EXCLUDED_FIELDS,
     formatter: Callable[[Any], str] = str,
 ) -> dict[str, MenuOption]:
     if isinstance(instance, BaseModel):

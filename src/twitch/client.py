@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from twitch.api import TwitchApi
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 logger = logging.getLogger(__name__)
 

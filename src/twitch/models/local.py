@@ -18,7 +18,7 @@ from twitch.models import EXCLUDED_FIELDS
 from twitch.models import Renderable
 from twitch.models.category import Game
 from twitch.models.streams import FollowedStream
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 logger = logging.getLogger(__name__)
 

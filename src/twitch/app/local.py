@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from twitch.cache import AsyncTTLCache
     from twitch.client import Fetcher
     from twitch.models.category import Game
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 log = logging.getLogger(__name__)
 

@@ -14,7 +14,7 @@ from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import TITLE_MAX_LENGTH
 from twitch.models import Renderable
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 
 class FollowedStream(BaseModel, Renderable):

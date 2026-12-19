@@ -15,7 +15,7 @@ from twitch.constants import LIVE_ICON
 from twitch.models import Renderable
 from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
 from twitch.models.streams import FollowedStream  # noqa: TC001
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 
 class Category(BaseModel, Renderable):

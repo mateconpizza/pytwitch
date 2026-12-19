@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from twitch.models.category import Game
     from twitch.models.local import LocalGameFollowed
     from twitch.models.streams import FollowedStream
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 log = logging.getLogger(__name__)
 

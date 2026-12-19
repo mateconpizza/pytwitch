@@ -5,10 +5,8 @@ import logging
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
+from twitch import opts
 from twitch.constants import ActionAborted
-from twitch.options import Dev
-from twitch.options import RenderOpts
-from twitch.options import format_option
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -24,7 +22,7 @@ T = TypeVar('T')
 class Prompt:
     """Thin wrapper around the menu."""
 
-    def __init__(self, menu: MenuInterface, render: RenderOpts, dev: bool) -> None:
+    def __init__(self, menu: MenuInterface, render: opts.RenderOpts, dev: bool) -> None:
         self.menu = menu
         self.render = render
         self.dev = dev
@@ -55,7 +53,7 @@ class Prompt:
         kwargs = {'render': self.render}
         if options:
             kwargs['padding'] = max(len(o.label) for o in options.values())
-        return functools.partial(format_option, **kwargs)
+        return functools.partial(opts.format_option, **kwargs)
 
     def with_dev_opts(self, data: Mapping[str, T]) -> dict:
         items = {}
@@ -64,5 +62,5 @@ class Prompt:
 
         items.update(data)
         if self.dev:
-            items.update(Dev(self.render))
+            items.update(opts.Dev(self.render))
         return items

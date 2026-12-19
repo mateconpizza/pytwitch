@@ -20,7 +20,7 @@ from twitch.constants import LIVE_ICON
 from twitch.constants import SEPARATOR
 from twitch.fmt import time_until
 from twitch.models import Renderable
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 
 class FollowedChannelInfo(BaseModel, Renderable):

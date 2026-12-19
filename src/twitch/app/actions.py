@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
-from twitch.options import Dev
-from twitch.options import DevAction
-from twitch.options import MenuNavigation
-from twitch.options import MenuResult
+from twitch.opts import Dev
+from twitch.opts import DevAction
+from twitch.opts import MenuNavigation
+from twitch.opts import MenuResult
 from twitch.player import Player
 from twitch.player import play_stream
 

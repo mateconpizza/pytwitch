@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING
 from typing import TypeVar
@@ -9,6 +10,7 @@ from twitch.cache import TTL_LONG
 from twitch.cache import TTL_LONGER
 from twitch.cache import TTL_SHORT
 from twitch.cache import AsyncTTLCache
+from twitch.models.category import Category
 from twitch.models.channels import ChannelSchedule
 from twitch.models.channels import Segment
 
@@ -19,14 +21,18 @@ if TYPE_CHECKING:
 
     from twitch.client import Fetcher
     from twitch.datatypes import TwitchData
-    from twitch.models.category import Category
     from twitch.models.category import Game
     from twitch.models.local import LocalGameFollowed
+    from twitch.models.streams import FollowedStream
     from twitch.options import RenderOpts
 
 log = logging.getLogger(__name__)
 
 T = TypeVar('T')
+
+
+async def _const(value):
+    return value
 
 
 class Content:
@@ -48,25 +54,27 @@ class Content:
     # followed
 
     async def streams(self):
-        return await self._cached(
-            'followed-streams',
-            self._load_streams,
-            TTL_SHORT,
-        )
+        return await self._cached('followed-streams', self._load_streams, TTL_SHORT)
 
     async def _load_streams(self):
         streams = await self.fetch.streams(self.render)
-        items = {s.user_name: s for s in sorted(streams, key=lambda s: s.user_name.casefold())}
+        items = {s.user_name: s for s in streams}
         if not items:
             return items, '> No streams online found'
         return items, f'> Showing ({len(items)}) streams'
 
     async def channels(self):
-        return await self._cached(
-            'followed-channels',
-            self._load_channels,
-            TTL_LONG,
-        )
+        return await self._cached('followed-channels', self._load_channels, TTL_LONG)
+
+    async def game(self, game_id: str) -> Game | None:
+        return await self._cached(('game', game_id), lambda: self.fetch.game_by_id(game_id, self.render), TTL_LONGER)
+
+    async def game_streams(self, game_id: str) -> dict[str, FollowedStream]:
+        return await self._cached(('game-streams', game_id), lambda: self._load_game_streams(game_id), TTL_SHORT)
+
+    async def _load_game_streams(self, game_id: str) -> dict[str, FollowedStream]:
+        streams = await self.fetch.streams_by_game_id(game_id, self.render)
+        return {s.name: s for s in streams}
 
     async def is_followed(self, user_id) -> bool:
         channels, _ = await self.channels()
@@ -82,9 +90,7 @@ class Content:
 
     async def channels_and_streams(self):
         return await self._cached(
-            self.local.channels.register_key('channels-and-streams'),
-            self._load_channels_and_streams,
-            TTL_SHORT,
+            self.local.channels.register_key('channels-and-streams'), self._load_channels_and_streams, TTL_SHORT
         )
 
     async def _load_channels_and_streams(self):
@@ -97,11 +103,7 @@ class Content:
     # per channel
 
     async def clips(self, item):
-        return await self._cached(
-            ('channel-clips', item.user_id),
-            lambda: self._load_clips(item),
-            TTL_LONG,
-        )
+        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONG)
 
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
@@ -111,12 +113,28 @@ class Content:
             return items, f'> No clips found from <{item.name}> channel'
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
 
+    async def game_clips(self, game_id: str):
+        return await self._cached(('game-clips', game_id), lambda: self._load_game_clips(game_id), TTL_LONG)
+
+    async def _load_game_clips(self, game_id: str):
+        clips = await self.fetch.game_clips(game_id, self.render)
+        items = {c.key: c for c in sorted(clips, key=lambda c: c.created_at, reverse=True)}
+        if not items:
+            return items, '> No clips found'
+        return items, f'> Showing ({len(items)}) clips'
+
+    async def game_videos(self, game_id: str):
+        return await self._cached(('game-videos', game_id), lambda: self._load_game_videos(game_id), TTL_LONG)
+
+    async def _load_game_videos(self, game_id: str):
+        clips = await self.fetch.game_videos(game_id, self.render)
+        items = {c.key: c for c in sorted(clips, key=lambda c: c.created_at, reverse=True)}
+        if not items:
+            return items, '> No videos found'
+        return items, f'> Showing ({len(items)}) videos'
+
     async def videos(self, item):
-        return await self._cached(
-            ('channel-videos', item.user_id),
-            lambda: self._load_videos(item),
-            TTL_LONG,
-        )
+        return await self._cached(('channel-videos', item.user_id), lambda: self._load_videos(item), TTL_LONG)
 
     async def _load_videos(self, item):
         videos = await self.fetch.videos(item.user_id, self.render)
@@ -128,18 +146,15 @@ class Content:
     # discovery
 
     async def top_streams(self):
-        return await self._cached(
-            ('top-streams', self.render),
-            lambda: self.fetch.top_streams(self.render),
-            TTL_SHORT,
-        )
+        return await self._cached(('top-streams', self.render), lambda: self.fetch.top_streams(self.render), TTL_SHORT)
 
-    async def top_games(self):
-        return await self._cached(
-            ('top-games', self.render),
-            lambda: self.fetch.top_games_with_streams(self.render),
-            TTL_LONG,
+    async def top_games(self) -> Mapping[str, Category]:
+        categories = await self._cached(
+            ('top-games', self.render), lambda: self.fetch.top_games_with_streams(self.render), TTL_LONGER
         )
+        for cat in categories.values():
+            await self._cached(('game-streams', cat.id), lambda ch=cat.channels: _const(ch), TTL_SHORT)
+        return categories
 
     async def search_channels(self, query: str):
         return await self._cached(
@@ -150,26 +165,29 @@ class Content:
 
     async def search_games(self, query: str):
         return await self._cached(
-            ('game-search-query', query),
-            lambda: self.fetch.games_by_query(query, self.render),
-            TTL_LONG,
-        )
-
-    async def streams_by_game(self, game_id):
-        return await self._cached(
-            ('streams-by-game-id', game_id),
-            lambda: self.fetch.streams_by_game_id(game_id, self.render),
-            TTL_SHORT,
+            ('game-search-query', query), lambda: self.fetch.games_by_query(query, self.render), TTL_LONG
         )
 
     async def local_channels(self):
-        return await self._cached(
-            self.local.channels.cache_key,
-            self.local.channels.process,
-            TTL_LONG,
-        )
+        return await self._cached(self.local.channels.cache_key, self.local.channels.process, TTL_LONG)
 
-    async def local_games(self, games: dict[str, LocalGameFollowed | Game]):
+    async def local_games(self, games: Mapping[str, LocalGameFollowed | Game]) -> dict[str, Category]:
+        """Followed games that are live, most viewers first."""
+        sem = asyncio.Semaphore(5)
+
+        async def load(game):
+            async with sem:
+                return game, await self.game_streams(game.id)
+
+        results = await asyncio.gather(*(load(g) for g in games.values()))
+        categories = {
+            g.name: Category(id=g.id, name=g.name, channels=streams, render=self.render)
+            for g, streams in results
+            if streams  # skip games with nobody live
+        }
+        return dict(sorted(categories.items(), key=lambda kv: kv[1].total_viewers(), reverse=True))
+
+    async def local_games_old(self, games: dict[str, LocalGameFollowed | Game]):
         return await self._cached(
             self.local.games.cache_key,
             lambda: self._load_local_games(games),
@@ -249,8 +267,4 @@ class Content:
         return events, f'> Upcoming streams ({len(events)})'
 
     async def _load_all_upcoming_events(self) -> Mapping[str, ChannelSchedule]:
-        return await self._cached(
-            'all-upcoming-events',
-            self.fetch._upcoming_events,
-            TTL_LONGER,
-        )
+        return await self._cached('all-upcoming-events', self.fetch._upcoming_events, TTL_LONGER)

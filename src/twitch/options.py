@@ -81,7 +81,7 @@ class BrowseAction(StrEnum):
     STREAMS = 'streams'
     CHANNELS = 'channels'
     CHANNELS_AND_STREAMS = 'channels_streams'
-    UPCOMING = 'upcoming'
+    UPCOMING_STREAMS = 'upcoming'
     GAMES = 'games'
     TOP_STREAMS = 'top_streams'
     TOP_GAMES = 'top_games'
@@ -97,6 +97,14 @@ class AccountAction(StrEnum):
     SWITCH = 'change'
     SHOW = 'show'
     BACK = 'back'
+
+
+class GameAction(StrEnum):
+    LIVE = 'live-streams'
+    CLIPS = 'clips'
+    VIDEOS = 'videos'
+    UNFOLLOW = 'unfollow'
+    FOLLOW = 'follow'
 
 
 class DevAction(StrEnum):
@@ -120,7 +128,7 @@ class DevAction(StrEnum):
 class MenuOption(BaseModel, Renderable):
     model_config = ConfigDict(extra='ignore')
 
-    action: StreamAction | BrowseAction | AccountAction | DevAction
+    action: StreamAction | BrowseAction | AccountAction | DevAction | GameAction
     label: str
     description: str
     label_color: ColorName = ColorName.CYAN
@@ -220,7 +228,7 @@ BROWSE_OPTIONS = (
         description='show channels with their live status',
     ),
     MenuOption(
-        action=BrowseAction.UPCOMING,
+        action=BrowseAction.UPCOMING_STREAMS,
         label='Upcoming Streams',
         description='view upcoming streams from followed channels',
     ),
@@ -320,6 +328,39 @@ DEV_OPTIONS = (
         label='JSON',
         description='save as JSON with date',
         label_color=ColorName.DARK_YELLOW,
+    ),
+)
+
+
+GAME_OPTIONS = (
+    MenuOption(
+        action=GameAction.LIVE,
+        label='Live Streams',
+        description='browse live streams from this game',
+    ),
+    MenuOption(
+        action=GameAction.CLIPS,
+        label='Clips',
+        description='browse clips from this game',
+        label_color=ColorName.DARK_YELLOW,
+    ),
+    MenuOption(
+        action=GameAction.VIDEOS,
+        label='Videos/VODs',
+        description='browse videos from this game',
+        label_color=ColorName.DARK_YELLOW,
+    ),
+    MenuOption(
+        action=GameAction.FOLLOW,
+        label='Follow',
+        description='follow this game',
+        label_color=ColorName.GREEN,
+    ),
+    MenuOption(
+        action=GameAction.UNFOLLOW,
+        label='Unfollow',
+        description='unfollow this game',
+        label_color=ColorName.RED,
     ),
 )
 
@@ -429,6 +470,8 @@ class Dev(dict[str, DevOption]):
         match action:
             case DevAction.SAVE_JSON:
                 name = ask_filename()
+                if not name:
+                    return
                 filename = FIXTURES / name
                 filename = ensure_json(filename)
 
@@ -437,6 +480,8 @@ class Dev(dict[str, DevOption]):
                 print('saved at:', filename)  # noqa: T201
             case DevAction.SAVE_JSON_DATE:
                 name = ask_filename()
+                if not name:
+                    return
                 filename = FIXTURES / f'{datetime.now(UTC):%Y-%m-%d}_{name}_{random_string(8)}.json'
 
                 filename.parent.mkdir(parents=True, exist_ok=True)

@@ -36,8 +36,6 @@ class FollowedStream(BaseModel, Renderable):
     user_name: str
     viewer_count: int
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
-    live: bool = True
-    playable: bool = True
     local: bool = False
 
     def __hash__(self) -> int:
@@ -46,6 +44,14 @@ class FollowedStream(BaseModel, Renderable):
     @property
     def name(self) -> str:
         return self.user_name
+
+    @property
+    def playable(self) -> bool:
+        return True
+
+    @property
+    def live(self) -> bool:
+        return True
 
     @property
     def title_str(self) -> str:
@@ -106,6 +112,9 @@ class FollowedStream(BaseModel, Renderable):
     @property
     def chat(self) -> str:
         return str(TWITCH_CHAT_BASE_URL.join(f'{self.user_login}/chat'))
+
+    def thumbnail(self, width: int = 640, height: int = 360) -> str:
+        return self.thumbnail_url.replace('{width}', str(width)).replace('{height}', str(height))
 
     def __str__(self) -> str:
         user = self._span(

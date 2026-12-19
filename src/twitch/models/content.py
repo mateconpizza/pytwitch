@@ -36,12 +36,15 @@ class FollowedContentClip(BaseModel, Renderable):
     view_count: int
     vod_offset: int | None
     is_featured: bool = False
-    render: RenderOpts = Field(default_factory=RenderOpts(), exclude=True)
-    playable: bool = True
+    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
 
     @property
     def key(self) -> str:
         return self.id[:10]
+
+    @property
+    def playable(self) -> bool:
+        return True
 
     @property
     def user_id(self) -> str:
@@ -58,24 +61,46 @@ class FollowedContentClip(BaseModel, Renderable):
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE.hex,
             fg_ansi=ColorName.WHITE,
+            weight=PangoMarkup.Weight.BOLD,
+        )
+
+    @property
+    def creator_fmt(self) -> str:
+        return self._span(
+            self.creator_name,
+            foreground=ColorName.CYAN.hex,
+            fg_ansi=ColorName.CYAN,
+            weight=PangoMarkup.Weight.BOLD,
+        )
+
+    @property
+    def broadcaster_fmt(self) -> str:
+        return self._span(
+            f'on {self.broadcaster_name}',
+            foreground=ColorName.LIGHT_GREY.hex,
+            fg_ansi=ColorName.LIGHT_GREY,
         )
 
     @property
     def viewers_fmt(self) -> str:
         return self._span(
-            f'views: {fmt.number(self.view_count)}',
+            f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            weight=PangoMarkup.Weight.LIGHT,
             foreground=ColorName.RED.hex,
             fg_ansi=ColorName.RED,
         )
 
     @property
     def duration_fmt(self) -> str:
+        seconds = int(self.duration)
+        minutes, seconds = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+
+        duration = f'{hours}:{minutes:02d}:{seconds:02d}' if hours else f'{minutes}:{seconds:02d}'
+
         return self._span(
-            f'duration: {self.duration}s',
+            duration,
             size=PangoMarkup.Size.MEDIUM,
-            weight=PangoMarkup.Weight.LIGHT,
             foreground=ColorName.YELLOW.hex,
             fg_ansi=ColorName.YELLOW,
         )
@@ -84,6 +109,7 @@ class FollowedContentClip(BaseModel, Renderable):
     def item_id(self) -> str:
         return self._span(
             self.key,
+            size=PangoMarkup.Size.SMALL,
             foreground=ColorName.LIGHT_GREY.hex,
             fg_ansi=ColorName.LIGHT_GREY,
         )
@@ -95,14 +121,43 @@ class FollowedContentClip(BaseModel, Renderable):
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.YELLOW.hex,
             fg_ansi=ColorName.YELLOW,
+        )
+
+    @property
+    def featured_fmt(self) -> str:
+        if not self.is_featured:
+            return ''
+
+        return self._span(
+            '[FEATURED]',
+            size=PangoMarkup.Size.SMALL,
+            foreground=ColorName.GREEN.hex,
+            fg_ansi=ColorName.GREEN,
             weight=PangoMarkup.Weight.BOLD,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
 
+    def thumbnail(self, width: int = 640, height: int = 360) -> str:
+        return self.thumbnail_url
+
     def __str__(self) -> str:
-        id_and_date = f'{self.item_id} {self.created_date}'
-        dur_and_viewers = f'{self.duration_fmt} {self.viewers_fmt}'
-        return f'{id_and_date} {self.title_fmt} {dur_and_viewers}'
+        metadata = ' · '.join(
+            (
+                self.duration_fmt,
+                self.viewers_fmt,
+                self.creator_fmt,
+                self.broadcaster_fmt,
+            )
+        )
+
+        parts = [
+            self.created_date,
+            self.featured_fmt,
+            self.title_fmt,
+            metadata,
+        ]
+
+        return ' '.join(part for part in parts if part)
 
 
 class FollowedContentVideo(BaseModel, Renderable):
@@ -125,12 +180,12 @@ class FollowedContentVideo(BaseModel, Renderable):
     duration: str
     description: str
     created_at: str
-    render: RenderOpts = Field(default_factory=RenderOpts(), exclude=True)
+    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
     playable: bool = True
 
     @property
     def key(self) -> str:
-        return self.stream_id[:4]
+        return self.id[:10]
 
     @property
     def name(self) -> str:
@@ -141,16 +196,35 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.LIGHT_GREY.hex,
+            foreground=ColorName.WHITE.hex,
             fg_ansi=ColorName.WHITE,
+            weight=PangoMarkup.Weight.BOLD,
+        )
+
+    @property
+    def user_fmt(self) -> str:
+        return self._span(
+            self.user_name,
+            foreground=ColorName.CYAN.hex,
+            fg_ansi=ColorName.CYAN,
+            weight=PangoMarkup.Weight.BOLD,
+        )
+
+    @property
+    def type_fmt(self) -> str:
+        return self._span(
+            f'[{self.type.upper()}]',
+            size=PangoMarkup.Size.SMALL,
+            foreground=ColorName.GREY.hex,
+            fg_ansi=ColorName.GREY,
+            weight=PangoMarkup.Weight.BOLD,
         )
 
     @property
     def viewers_fmt(self) -> str:
         return self._span(
-            fmt.number(self.view_count),
+            f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            weight=PangoMarkup.Weight.LIGHT,
             foreground=ColorName.RED.hex,
             fg_ansi=ColorName.RED,
         )
@@ -160,7 +234,6 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             self.duration,
             size=PangoMarkup.Size.MEDIUM,
-            weight=PangoMarkup.Weight.LIGHT,
             foreground=ColorName.YELLOW.hex,
             fg_ansi=ColorName.YELLOW,
         )
@@ -182,13 +255,31 @@ class FollowedContentVideo(BaseModel, Renderable):
             weight=PangoMarkup.Weight.BOLD,
             foreground=ColorName.YELLOW.hex,
             fg_ansi=ColorName.YELLOW,
-            font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
 
     @property
     def published_fmt(self) -> str:
-        return fmt.date(self.published_at)
+        return self._span(
+            fmt.date(self.published_at),
+            size=PangoMarkup.Size.MEDIUM,
+            foreground=ColorName.YELLOW.hex,
+            fg_ansi=ColorName.YELLOW,
+        )
 
     def __str__(self) -> str:
-        id_and_date = f'{self.item_id} {self.created_at_fmt}'
-        return f'{id_and_date} {self.title_fmt} {self.duration_fmt} {self.viewers_fmt}'
+        metadata = ' · '.join(
+            (
+                self.type_fmt,
+                self.duration_fmt,
+                self.viewers_fmt,
+                self.user_fmt,
+            )
+        )
+
+        parts = (
+            self.published_fmt,
+            self.title_fmt,
+            metadata,
+        )
+
+        return ' '.join(parts)

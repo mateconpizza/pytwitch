@@ -20,14 +20,12 @@ TITLE_MAX_LENGTH = 80
 IS_TESTING = os.getenv('TWITCH_FAKE', '').lower() in {'1', 'true', 'yes', 'on'}
 
 # ui
-CIRCLE: str = '\u25cf'
+LIVE_ICON: str = '\u25cf'
+LIVE_ICON_LOCAL: str = '\u25c9'
+CLOCKWISE: str = '\u21bb'
 MIDDLE_DOT: str = '\u00b7'
-FISHEYE: str = '\u25c9'
-
-# icons
-LIVE_ICON = CIRCLE
-LIVE_ICON_LOCAL = FISHEYE
-SEPARATOR = f' {MIDDLE_DOT} '
+LIGHT_HORIZONTAL: str = '\u2500'
+SEPARATOR: str = f' {MIDDLE_DOT} '
 
 # cli help
 HELP_TEXT = f"""\

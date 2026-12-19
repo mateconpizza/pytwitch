@@ -76,11 +76,12 @@ class LocalFollowedChannel(BaseModel, Renderable):
     def status(self) -> str:
         return self._span(
             'offline',
+            font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
+            weight=PangoMarkup.Weight.BOLD,
             foreground=ColorName.LIGHT_GREY.hex,
             fg_ansi=ColorName.LIGHT_GREY,
-            size=PangoMarkup.Size.X_LARGE,
-            sub=True,
-            alpha='45%',
+            size=PangoMarkup.Size.MEDIUM,
+            alpha='85%',
         )
 
     def __str__(self) -> str:

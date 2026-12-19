@@ -37,14 +37,11 @@ class FollowedContentClip(BaseModel, Renderable):
     vod_offset: int | None
     is_featured: bool = False
     render: opts.RenderOpts = Field(default_factory=opts.RenderOpts, exclude=True)
+    playable: bool = Field(default=True, exclude=True)
 
     @property
     def key(self) -> str:
         return self.id[:10]
-
-    @property
-    def playable(self) -> bool:
-        return True
 
     @property
     def user_id(self) -> str:
@@ -181,7 +178,7 @@ class FollowedContentVideo(BaseModel, Renderable):
     description: str
     created_at: str
     render: opts.RenderOpts = Field(default_factory=opts.RenderOpts, exclude=True)
-    playable: bool = True
+    playable: bool = Field(default=True, exclude=True)
 
     @property
     def key(self) -> str:

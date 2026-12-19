@@ -14,7 +14,6 @@ from pyselector.markup import PangoMarkup
 
 from twitch import fmt
 from twitch.constants import LIVE_ICON_LOCAL
-from twitch.models import EXCLUDED_FIELDS
 from twitch.models import Renderable
 from twitch.models.category import Game
 from twitch.models.streams import FollowedStream
@@ -41,8 +40,8 @@ class LocalFollowedChannel(BaseModel, Renderable):
     broadcaster_name: str
     followed_at: str
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    live: bool = False
-    playable: bool = False
+    live: bool = Field(default=False, exclude=True)
+    playable: bool = Field(default=False, exclude=True)
 
     @property
     def id(self) -> str:
@@ -59,9 +58,6 @@ class LocalFollowedChannel(BaseModel, Renderable):
     @property
     def user_id(self) -> str:
         return self.broadcaster_id
-
-    def asdict(self) -> dict[str, Any]:
-        return self.model_dump(exclude=set(EXCLUDED_FIELDS))
 
     @property
     def icon(self) -> str:
@@ -134,9 +130,6 @@ class LocalGameFollowed(Game):
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
         )
-
-    def asdict(self) -> dict[str, Any]:
-        return self.model_dump(exclude=set(EXCLUDED_FIELDS))
 
     def __str__(self) -> str:
         return self.name_str

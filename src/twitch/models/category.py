@@ -25,7 +25,7 @@ class Category(BaseModel, Renderable):
     name: str
     channels: Mapping[str, FollowedStream | FollowedChannelInfo]
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
         return hash(self.name)

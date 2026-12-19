@@ -38,9 +38,9 @@ class FollowedChannelInfo(BaseModel, Renderable):
     content_classification_labels: list[str] | None = None
     is_branded_content: bool = False
     viewer_count: int = 0
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     @property
     def name(self) -> str:
@@ -104,9 +104,9 @@ class FollowedChannel(BaseModel, Renderable):
     broadcaster_name: str
     followed_at: str
     viewer_count: int = 0
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.user_id, self.name))
@@ -265,9 +265,9 @@ class ChannelInfo(BaseModel, Renderable):
     broadcaster_name: str
     broadcaster_login: str
     followed_at: str
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.user_id, self.name))

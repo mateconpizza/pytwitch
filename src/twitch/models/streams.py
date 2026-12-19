@@ -36,7 +36,8 @@ class FollowedStream(BaseModel, Renderable):
     user_name: str
     viewer_count: int
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
-    local: bool = False
+    local: bool = Field(default=False, exclude=True)
+    playable: bool = Field(default=True, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.id, self.name))
@@ -44,10 +45,6 @@ class FollowedStream(BaseModel, Renderable):
     @property
     def name(self) -> str:
         return self.user_name
-
-    @property
-    def playable(self) -> bool:
-        return True
 
     @property
     def live(self) -> bool:

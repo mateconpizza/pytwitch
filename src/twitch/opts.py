@@ -499,13 +499,13 @@ def model_to_menu_opts(
     instance: Any,
     action: StreamAction | BrowseAction | AccountAction,
     labels: Mapping[str, str] | None = None,
-    exclude: Collection[str] = models.EXCLUDED_FIELDS,
+    exclude: Collection[str] = (),
     formatter: Callable[[Any], str] = str,
 ) -> dict[str, MenuOption]:
     if isinstance(instance, BaseModel):
-        names = {name: field for name, field in type(instance).model_fields.items() if field.exclude is not True}
+        names = (name for name, field in type(instance).model_fields.items() if field.exclude is not True)
     elif is_dataclass(instance) and not isinstance(instance, type):
-        names = {f.name: f for f in fields(instance)}
+        names = (field.name for field in fields(instance) if field.name not in exclude)
     else:
         err = 'expected a dataclass or pydantic model instance'
         raise TypeError(err)
@@ -519,5 +519,4 @@ def model_to_menu_opts(
             description=formatter(getattr(instance, name)),
         )
         for name in names
-        if name not in exclude
     }

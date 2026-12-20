@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import logging
 from typing import TYPE_CHECKING
+from typing import Any
 from typing import TypeVar
 
 from twitch import opts
@@ -48,19 +49,19 @@ class Prompt:
     def take_input(self, mesg: str = '', prompt: str = 'Query>') -> str:
         return (self.menu.input(prompt=prompt, mesg=mesg) or '').strip()
 
-    def formatter(self, options: Mapping | None = None) -> Callable:
-        """Preprocessor for MenuOption lists. Pass options to align labels."""
-        kwargs = {'render': self.render}
-        if options:
-            kwargs['padding'] = max(len(o.label) for o in options.values())
+    def formatter(self, options: Mapping[str, opts.MenuOption] | None = None) -> Callable[[opts.MenuOption], str]:
+        kwargs: dict[str, Any] = {'render': self.render}
+        real = [o for o in (options or {}).values() if not o.is_separator]
+        if real:
+            kwargs['padding'] = max(len(o.label) for o in real)
+            kwargs['desc_width'] = max(len(o.description) for o in real)
         return functools.partial(opts.format_option, **kwargs)
 
     def with_dev_opts(self, data: Mapping[str, T]) -> dict:
-        items = {}
-        if len(data) == 0:
-            return items
+        if len(data) == 0 or not self.dev:
+            return dict(data)
 
+        items = {}
         items.update(data)
-        if self.dev:
-            items.update(opts.Dev(self.render))
+        items.update(opts.Dev(self.render))
         return items

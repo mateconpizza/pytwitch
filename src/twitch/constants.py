@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from enum import StrEnum
 from pathlib import Path
 from typing import NewType
 
@@ -26,6 +27,17 @@ CLOCKWISE: str = '\u21bb'
 MIDDLE_DOT: str = '\u00b7'
 LIGHT_HORIZONTAL: str = '\u2500'
 SEPARATOR: str = f' {MIDDLE_DOT} '
+
+
+class Icons(StrEnum):
+    LIVE = '\u25cf'
+    LIVE_LOCAL = '\u25c9'
+    CLOCKWISE = '\u21bb'
+    MIDDLE_DOT = '\u00b7'
+    LIGHT_HORIZONTAL = '\u2500'
+
+    SEPARATOR = f' {MIDDLE_DOT} '
+
 
 # cli help
 HELP_TEXT = f"""\

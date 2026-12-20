@@ -28,6 +28,33 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+INFO_LABELS = {
+    'broadcaster_id': 'BroadcasterID',
+    'broadcaster_login': 'LoginName',
+    'broadcaster_name': 'BroadcasterName',
+    'followed_at': 'FollowedAt',
+    'game_id': 'GameID',
+    'game_name': 'Game',
+    'id': 'ID',
+    'is_mature': 'IsMature',
+    'started_at': 'StartedAt',
+    'thumbnail_url': 'ThumbnailUrl',
+    'user_id': 'UserID',
+    'user_login': 'LoginName',
+    'user_name': 'UserName',
+    'viewer_count': 'Viewers',
+}
+
+# display-only changes, applied without touching the cached item
+INFO_TRANSFORMS: dict[str, Callable[[str], str]] = {
+    'title': fmt.sanitize,
+    'language': str.upper,
+}
+
+
+def _info_row(label: str, description: str) -> opts.MenuOption:
+    return opts.MenuOption(action=opts.StreamAction.INFO, label=label, description=description)
+
 
 class Views:
     """Screens."""
@@ -233,11 +260,15 @@ class Views:
                 }
             )
 
+        mesg = f'> item <{item.name}> actions'
+        hidden: set[opts.StreamAction] = set()
+
         while True:
+            options = {key: o for key, o in (await self._action_options(item)).items() if o.action not in hidden}
             opt, _ = self.prompt.select(
-                await self._action_options(item),
-                mesg=f'> item <{item.name}> actions',
-                preprocessor=self.prompt.formatter(),
+                options,
+                mesg=mesg,
+                preprocessor=self.prompt.formatter(options),
             )
             if opt is None or opt.action == opts.StreamAction.BACK:
                 return opts.MenuNavigation.BACK
@@ -246,8 +277,11 @@ class Views:
 
             if handler := handlers.get(opt.action):
                 result = await handler(item=item)
-                # playing returns to the previous list, as before
-                if opt.action == opts.StreamAction.PLAY or result is not opts.MenuNavigation.BACK:
+                if opt.action == opts.StreamAction.PLAY:
+                    hidden.add(opts.StreamAction.PLAY)
+                    mesg = f'> item <{item.name}> actions\n> Playing stream in MPV'
+                    continue
+                if result is not opts.MenuNavigation.BACK:
                     return result
 
     async def _action_options(self, item) -> dict:

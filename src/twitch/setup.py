@@ -52,6 +52,7 @@ def args() -> argparse.Namespace:
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
     parser.add_argument('--height', type=str, default='')
+    parser.add_argument('--width', type=str, default='85%')
     parser.add_argument('--dev', action='store_true')
 
     args = parser.parse_args()
@@ -63,7 +64,7 @@ def args() -> argparse.Namespace:
 
 
 def menu(args: argparse.Namespace) -> MenuInterface:
-    w, h = '85%', args.height
+    w, h = args.width, args.height
     if not h:
         h = '60%' if args.menu == 'rofi' else '80%'
 

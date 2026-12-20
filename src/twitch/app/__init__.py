@@ -39,7 +39,9 @@ class App:
         self.content.cache.clear()
 
     async def browse(self) -> int:
-        options = {o.action.value: o for o in opts.BROWSE_OPTIONS}
+        options = {
+            f'{o.action.value}:{i}' if o.is_separator else o.action.value: o for i, o in enumerate(opts.BROWSE_OPTIONS)
+        }
         views = self.views
         handlers = {
             opts.BrowseAction.STREAMS: views.show_streams,

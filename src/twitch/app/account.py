@@ -137,13 +137,18 @@ class AccountMenu:
 
     async def _show_details(self) -> None:
         rows = await self.account_info_opts()
-        selected, _ = self.prompt.menu.select(
-            items=list(rows.values()),
-            mesg='> Account details\n> Hit enter to copy',
-            preprocessor=self.prompt.formatter(rows),
-        )
-        if selected:
+        mesg = '> Account details\n> Hit enter to copy'
+        while True:
+            selected, _ = self.prompt.menu.select(
+                items=list(rows.values()),
+                mesg=mesg,
+                preprocessor=self.prompt.formatter(rows),
+            )
+            if selected is None:
+                return
+
             clipboard.copy(selected.description)
+            mesg = f"> Account details\n> Copied '{selected.label}' to clipboard"
 
     async def _disconnect(self) -> int | None:
         if not self.prompt.menu.confirm(f'Disconnect <{self._current_login()}> Twitch account?'):

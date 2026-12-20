@@ -24,6 +24,7 @@ from pyselector.markup import PangoMarkup
 
 from twitch import models
 from twitch.api_test import FIXTURES
+from twitch.constants import Icons
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 
 menu_interface: MenuInterface | None = None
 
-LINE_SEP = '-' * 16
+LINE_SEP = Icons.LIGHT_HORIZONTAL
 
 
 class MenuNavigation(Enum):
@@ -93,8 +94,7 @@ class BrowseAction(StrEnum):
     QUERY_CHANNEL = 'search_channel'
     QUERY_GAME = 'search_game'
     LOCAL_CHANNELS = 'local_channels'
-    SEP = 'sep1'
-    SEP2 = 'sep2'
+    SEP = LINE_SEP
     ACCOUNT = 'account'
 
 
@@ -130,7 +130,7 @@ class DevAction(StrEnum):
     @property
     def display(self) -> tuple[str, str, ColorName]:
         return {
-            self.SEP: ('-', LINE_SEP, ColorName.DARK_CYAN),
+            self.SEP: (LINE_SEP, LINE_SEP * 20, ColorName.GREY),
             self.SAVE_JSON: ('↓', 'SAVE JSON', ColorName.DARK_CYAN),
             self.SAVE_JSON_DATE: ('↓', 'SAVE JSON + DATE', ColorName.DARK_CYAN),
             self.PRINT_JSON: ('≡', 'PRINT JSON', ColorName.GREEN),
@@ -147,6 +147,10 @@ class MenuOption(BaseModel, models.Renderable):
     label_color: ColorName = ColorName.CYAN
     desc_color: ColorName = ColorName.DARK_MAGENTA
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+
+    @property
+    def is_separator(self) -> bool:
+        return self.action == LINE_SEP
 
 
 STREAM_OPTIONS = (
@@ -221,7 +225,13 @@ BROWSE_OPTIONS = (
         label='Streams and Local',
         description='channels with their live status',
     ),
-    MenuOption(action=BrowseAction.SEP, label=LINE_SEP, description=LINE_SEP * 2),
+    MenuOption(
+        action=BrowseAction.SEP,
+        label=LINE_SEP,
+        description=LINE_SEP,
+        label_color=ColorName.GREY,
+        desc_color=ColorName.GREY,
+    ),
     MenuOption(
         action=BrowseAction.TOP_STREAMS,
         label='Top Streams',
@@ -242,7 +252,13 @@ BROWSE_OPTIONS = (
         label='Search Game',
         description='find games and categories',
     ),
-    MenuOption(action=BrowseAction.SEP2, label=LINE_SEP, description=LINE_SEP * 2),
+    MenuOption(
+        action=BrowseAction.SEP,
+        label=LINE_SEP,
+        description=LINE_SEP,
+        label_color=ColorName.GREY,
+        desc_color=ColorName.GREY,
+    ),
     MenuOption(
         action=BrowseAction.ACCOUNT,
         label='Twitch Account',
@@ -290,10 +306,11 @@ DEV_OPTIONS = (
         label=DevAction.SEP,
         description='',
         label_color=ColorName.GREY,
+        desc_color=ColorName.GREY,
     ),
     MenuOption(
         action=DevAction.PRINT_JSON,
-        label='Print',
+        label='PRINT',
         description='print as JSON',
         label_color=ColorName.DARK_YELLOW,
     ),
@@ -351,21 +368,27 @@ GAME_OPTIONS = (
 )
 
 
-def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8) -> str:
+def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8, desc_width: int = 0) -> str:
     option = opt.model_copy(update={'render': render})
+
+    if opt.is_separator:
+        label_text, desc_text = LINE_SEP * padding, LINE_SEP * desc_width
+    else:
+        label_text, desc_text = f'{opt.label:<{padding}}', opt.description
+
     label = option._span(
-        f'{opt.label:<{padding}}',
+        label_text,
         weight=PangoMarkup.Weight.BOLD,
         foreground=opt.label_color.hex,
         fg_ansi=opt.label_color,
     )
     description = option._span(
-        opt.description,
+        desc_text,
         foreground=opt.desc_color.hex,
         fg_ansi=opt.desc_color,
     )
 
-    return f'  {label}  {description}'
+    return f'{label}  {description}'
 
 
 class FollowMenuOption(BaseModel, models.Renderable):
@@ -408,14 +431,6 @@ class DevOption(BaseModel, models.Renderable):
     def __str__(self) -> str:
         symbol, label, color = self.action.display
 
-        dev = self._span(
-            'DEV',
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
-            weight=PangoMarkup.Weight.BOLD,
-            size=PangoMarkup.Size.LARGE,
-        )
-
         icon = self._span(
             symbol,
             foreground=color.hex,
@@ -429,10 +444,9 @@ class DevOption(BaseModel, models.Renderable):
             foreground=color.hex,
             fg_ansi=color,
             weight=PangoMarkup.Weight.BOLD,
-            size=PangoMarkup.Size.LARGE,
         )
 
-        return f'{dev} {icon} {action}'
+        return f'{icon} {action}'
 
 
 def random_string(length: int) -> str:
@@ -502,10 +516,16 @@ def model_to_menu_opts(
     exclude: Collection[str] = (),
     formatter: Callable[[Any], str] = str,
 ) -> dict[str, MenuOption]:
+    excluded = set(exclude)
+
     if isinstance(instance, BaseModel):
-        names = (name for name, field in type(instance).model_fields.items() if field.exclude is not True)
+        names = (
+            name
+            for name, field in type(instance).model_fields.items()
+            if field.exclude is not True and name not in excluded
+        )
     elif is_dataclass(instance) and not isinstance(instance, type):
-        names = (field.name for field in fields(instance) if field.name not in exclude)
+        names = (field.name for field in fields(instance) if field.name not in excluded)
     else:
         err = 'expected a dataclass or pydantic model instance'
         raise TypeError(err)

@@ -51,12 +51,34 @@ class FollowedStream(BaseModel, Renderable):
         return True
 
     @property
-    def title_str(self) -> str:
+    def name_str(self) -> str:
         return self._span(
-            fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
+            self.name,
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.CYAN.hex,
+            fg_ansi=ColorName.CYAN,
+        )
+
+    @property
+    def title_str(self) -> str:
+        title = fmt.short(self.title.strip() or 'Untitled stream', TITLE_MAX_LENGTH)
+        return self._span(
+            fmt.sanitize(title) if self.render.markup else title,
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE.hex,
             fg_ansi=ColorName.WHITE,
+        )
+
+    @property
+    def mature_badge(self) -> str:
+        if not self.is_mature:
+            return ''
+        return self._span(
+            '[18+]',
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.DARK_RED.hex,
+            fg_ansi=ColorName.DARK_RED,
+            size=PangoMarkup.Size.SMALL,
         )
 
     @property
@@ -64,11 +86,11 @@ class FollowedStream(BaseModel, Renderable):
         since = fmt.calculate_live_time(self.started_at)
         return self._span(
             f'({since})',
-            sub=True,
             foreground=ColorName.LIGHT_GREY.hex,
             fg_ansi=ColorName.LIGHT_GREY,
-            size=PangoMarkup.Size.X_LARGE,
             style=PangoMarkup.FontStyle.ITALIC,
+            size=PangoMarkup.Size.SMALL,
+            alpha='45%',
         )
 
     @property
@@ -77,7 +99,7 @@ class FollowedStream(BaseModel, Renderable):
             LIVE_ICON,
             foreground=ColorName.RED.hex,
             fg_ansi=ColorName.RED,
-            size=PangoMarkup.FontSize.LARGE,
+            size=PangoMarkup.FontSize.MEDIUM,
         )
 
     @property
@@ -88,6 +110,7 @@ class FollowedStream(BaseModel, Renderable):
             weight=PangoMarkup.FontWeight.BOLD,
             foreground=ColorName.RED.hex,
             fg_ansi=ColorName.RED,
+            font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
 
     @property
@@ -114,14 +137,13 @@ class FollowedStream(BaseModel, Renderable):
         return self.thumbnail_url.replace('{width}', str(width)).replace('{height}', str(height))
 
     def __str__(self) -> str:
-        user = self._span(
-            self.name,
-            weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
-            size=PangoMarkup.Size.LARGE,
+        parts = (
+            self.name_str,
+            self.live_icon,
+            self.viewers_fmt,
+            self.title_str,
+            self.live_since,
+            self.category,
+            self.mature_badge,
         )
-
-        output = f'{user} {self.live_icon} {self.viewers_fmt} '
-        output += f'{self.title_str} {self.live_since} {self.category}'
-        return output
+        return ' '.join(p for p in parts if p)

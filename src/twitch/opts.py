@@ -41,6 +41,7 @@ LINE_SEP = Icons.LIGHT_HORIZONTAL
 
 class MenuNavigation(Enum):
     BACK = auto()
+    QUIT = auto()
 
 
 MenuResult = int | MenuNavigation
@@ -104,6 +105,7 @@ class AccountAction(StrEnum):
     SWITCH = 'change'
     SHOW = 'show'
     BACK = 'back'
+    QUIT = 'quit'
 
 
 class GameAction(StrEnum):
@@ -190,7 +192,12 @@ STREAM_OPTIONS = (
         description='return to the previous menu',
         label_color=ColorName.LIGHT_GREY,
     ),
-    MenuOption(action=StreamAction.QUIT, label='Quit', description='exit app', label_color=ColorName.LIGHT_GREY),
+    MenuOption(
+        action=StreamAction.QUIT,
+        label='Quit',
+        description='exit app',
+        label_color=ColorName.LIGHT_GREY,
+    ),
 )
 
 
@@ -295,6 +302,12 @@ ACCOUNT_OPTIONS = (
         action=AccountAction.BACK,
         label='Back',
         description='return to the previous menu',
+        label_color=ColorName.LIGHT_GREY,
+    ),
+    MenuOption(
+        action=AccountAction.QUIT,
+        label='Quit',
+        description='exit app',
         label_color=ColorName.LIGHT_GREY,
     ),
 )

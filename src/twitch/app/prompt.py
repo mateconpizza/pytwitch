@@ -19,6 +19,8 @@ log = logging.getLogger(__name__)
 
 T = TypeVar('T')
 
+logging.getLogger('pyselector').setLevel(logging.CRITICAL + 1)
+
 
 class Prompt:
     """Thin wrapper around the menu."""

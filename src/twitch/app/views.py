@@ -272,8 +272,10 @@ class Views:
             )
             if opt is None or opt.action == opts.StreamAction.BACK:
                 return opts.MenuNavigation.BACK
+
             if opt.action == opts.StreamAction.QUIT:
-                return UserCancel(1)
+                log.debug('quit requested from item_actions for item=%r', item)
+                return opts.MenuNavigation.QUIT
 
             if handler := handlers.get(opt.action):
                 result = await handler(item=item)

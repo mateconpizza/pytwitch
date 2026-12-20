@@ -67,5 +67,8 @@ class App:
 
             if handler := handlers.get(opt.action):
                 result = await handler()
+                if result is opts.MenuNavigation.QUIT:
+                    return 0
+
                 if result is not opts.MenuNavigation.BACK:
                     return result

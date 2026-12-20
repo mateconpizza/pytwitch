@@ -29,6 +29,13 @@ class Actions:
         self.player_args = player_args
 
     async def play(self, item) -> MenuResult:
+        log.debug(
+            'Playing stream item=%r url=%r player=%s extra_args=%r',
+            getattr(item, 'name', item),
+            item.url,
+            Player.MPV,
+            self.player_args,
+        )
         play_stream(item.url, Player.MPV, extra_args=self.player_args)
         return MenuNavigation.BACK
 

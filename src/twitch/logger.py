@@ -6,7 +6,7 @@ import logging
 
 
 class C:
-    DEBUG = '\33[37;2m'
+    DEBUG = '\33[37m'
     BOLD_RED = '\033[31;1;6m'
     RED = '\33[31m'
     YELLOW = '\33[33m'

@@ -126,6 +126,9 @@ class AccountMenu:
             if opt.action == opts.AccountAction.BACK:
                 return opts.MenuNavigation.BACK
 
+            if opt.action == opts.AccountAction.QUIT:
+                return opts.MenuNavigation.QUIT
+
             if handler := handlers.get(opt.action):
                 result = await handler()
                 if result is not None:  # None means: stay in this menu

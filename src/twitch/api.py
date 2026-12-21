@@ -11,7 +11,6 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
-from httpx import URL
 from tenacity import before_sleep_log
 from tenacity import retry
 from tenacity import retry_if_exception_type
@@ -50,7 +49,7 @@ def _group_into_batches(ids: list[str], batch_size: int) -> Iterator[list[str]]:
 
 
 class API:
-    base_url: URL
+    base_url: httpx.URL
     client: httpx.AsyncClient
 
     def __init__(self, credentials: Credentials) -> None:
@@ -91,7 +90,7 @@ class API:
         await self.client.aclose()
         self.client = None  # ty: ignore[invalid-assignment]
 
-    async def send_request(self, url: URL, query_params: QueryParamTypes, timeout: int = 5) -> httpx.Response:
+    async def send_request(self, url: httpx.URL, query_params: QueryParamTypes, timeout: int = 5) -> httpx.Response:
         r = await self.client.get(url, params=query_params, timeout=timeout)
         r.raise_for_status()
         return r
@@ -112,7 +111,7 @@ class API:
     )
     async def request_get(
         self,
-        endpoint_url: URL,
+        endpoint_url: httpx.URL,
         params: QueryParamTypes,
         max_items: int = DEFAULT_REQUESTED_ITEMS,
         items_collected: int = 0,
@@ -156,7 +155,7 @@ class Content:
 
     async def _get_clips(self, params: dict[str, Any], source: str, source_id: str) -> list[dict[str, Any]]:
         # https://dev.twitch.tv/docs/api/reference#get-clips
-        endpoint = URL('clips')
+        endpoint = httpx.URL('clips')
         response = await self.api.request_get(
             endpoint,
             params,
@@ -169,7 +168,7 @@ class Content:
     async def get_clip(self, clip_id: str) -> dict[str, Any] | None:
         """Get a clip by its ID."""
         # https://dev.twitch.tv/docs/api/reference#get-clips
-        endpoint = URL('clips')
+        endpoint = httpx.URL('clips')
         response = await self.api.request_get(
             endpoint,
             {'id': clip_id},
@@ -182,7 +181,7 @@ class Content:
     async def _get_videos(self, params: dict[str, Any], source: str, source_id: str) -> list[dict[str, Any]]:
         """Gets information about specified categories or games."""
         # https://dev.twitch.tv/docs/api/reference/games
-        endpoint = URL('videos')
+        endpoint = httpx.URL('videos')
         response = await self.api.request_get(
             endpoint,
             params,
@@ -227,7 +226,7 @@ class Content:
         """
         # https://dev.twitch.tv/docs/api/reference/#search-categories
         log.debug(f"searching for categories with query='{query}'")
-        endpoint = URL('search/categories')
+        endpoint = httpx.URL('search/categories')
         params = {'query': query}
         response = await self.api.request_get(endpoint, params)
         return response['data']
@@ -239,7 +238,7 @@ class Content:
         """
         # https://dev.twitch.tv/docs/api/reference/#search-channels
         log.debug(f"searching for channels with query='{query}'")
-        endpoint = URL('search/channels')
+        endpoint = httpx.URL('search/channels')
         params = {'query': query, 'live_only': live_only}
         response = await self.api.request_get(endpoint, params)
         return response['data']
@@ -254,7 +253,7 @@ class Content:
         """
         # https://dev.twitch.tv/docs/api/reference/#get-streams
         log.debug(f"getting streams from game_id='{game_id}'")
-        endpoint = URL('streams')
+        endpoint = httpx.URL('streams')
         params = {'game_id': game_id}
         response = await self.api.request_get(endpoint, params, max_items=max_items)
         return response['data']
@@ -264,7 +263,7 @@ class Content:
         Gets a list of all streams.
         """
         # https://dev.twitch.tv/docs/api/reference/#get-streams
-        endpoint = URL('streams')
+        endpoint = httpx.URL('streams')
         response = await self.api.request_get(endpoint, params={}, max_items=100)
         log.debug("top_streams_len='%s'", len(response['data']))
         return response['data']
@@ -275,7 +274,7 @@ class Content:
         """
         # https://dev.twitch.tv/docs/api/reference/#get-games
         data: list[dict[str, Any]] = []
-        endpoint = URL('games')
+        endpoint = httpx.URL('games')
         for batch in _group_into_batches(game_ids, MAX_ITEMS_PER_REQUEST):
             response = await self.api.request_get(endpoint, {'id': batch})
             data.extend(response.get('data', []))
@@ -287,7 +286,7 @@ class Content:
         Gets information about all broadcasts on Twitch.
         """
         # https://dev.twitch.tv/docs/api/reference/#get-top-games
-        endpoint = URL('games/top')
+        endpoint = httpx.URL('games/top')
         response = await self.api.request_get(endpoint, params={}, max_items=items_max)
         log.debug("top_games_len='%s'", len(response['data']))
         return response['data']
@@ -314,7 +313,7 @@ class Channels:
         # https://dev.twitch.tv/docs/api/reference#get-followed-streams
         max_followed_streams = 500
         log.debug(f'getting a list of live streams, max={max_followed_streams}')
-        endpoint = URL('streams/followed')
+        endpoint = httpx.URL('streams/followed')
         params = {'user_id': self.api.credentials.user_id}
         response = await self.api.request_get(endpoint, params, max_items=max_followed_streams)
         return response['data']
@@ -334,7 +333,7 @@ class Channels:
         unique_ids = list(dict.fromkeys(broadcaster_ids))
         log.debug('getting live streams for %d broadcasters', len(unique_ids))
 
-        endpoint = URL('streams')
+        endpoint = httpx.URL('streams')
         data: list[dict[str, Any]] = []
 
         for batch in _group_into_batches(unique_ids, MAX_ITEMS_PER_REQUEST):
@@ -348,7 +347,7 @@ class Channels:
         # https://dev.twitch.tv/docs/api/reference/#get-followed-channels
         max_followed_channels = 500
         log.debug(f'getting list that user follows, max={max_followed_channels}')
-        endpoint = URL('channels/followed')
+        endpoint = httpx.URL('channels/followed')
         params = {'user_id': self.api.credentials.user_id}
         response = await self.api.request_get(endpoint, params, max_items=max_followed_channels)
         return response['data']
@@ -358,7 +357,7 @@ class Channels:
         # https://dev.twitch.tv/docs/api/reference/#get-followed-channels
         max_followed_channels = 500
         log.debug(f'getting list that user follows, max={max_followed_channels}')
-        endpoint = URL('channels/followed')
+        endpoint = httpx.URL('channels/followed')
         params = {'user_id': self.api.credentials.user_id}
         response = await self.api.request_get(endpoint, params, max_items=max_followed_channels)
         return [c['broadcaster_id'] for c in response['data']]
@@ -367,7 +366,7 @@ class Channels:
         """Fetches information about one channel."""
         # https://dev.twitch.tv/docs/api/reference#get-channel-information
         log.debug('getting information about channel')
-        endpoint = URL('channels')
+        endpoint = httpx.URL('channels')
         params = {'broadcaster_id': user_id}
         response = await self.api.request_get(endpoint, params)
         return response['data']
@@ -376,7 +375,7 @@ class Channels:
         """Gets information about more channels."""
         # https://dev.twitch.tv/docs/api/reference#get-channel-information
         data: list[dict[str, Any]] = []
-        endpoint = URL('channels')
+        endpoint = httpx.URL('channels')
 
         for batch in _group_into_batches(broadcaster_ids, MAX_ITEMS_PER_REQUEST):
             response = await self.api.request_get(endpoint, {'broadcaster_id': batch})

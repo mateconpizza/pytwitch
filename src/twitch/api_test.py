@@ -12,12 +12,11 @@ from typing import TYPE_CHECKING
 import httpx
 
 from twitch.api import TwitchApi
-from twitch.constants import APP_HOME
+from twitch.constants import FIXTURES
 
 if TYPE_CHECKING:
     from twitch.auth import Credentials
 
-FIXTURES = APP_HOME / 'fixtures'
 FILTERS = {  # endpoint -> {query param: item field}
     'streams': {
         'game_id': 'game_id',

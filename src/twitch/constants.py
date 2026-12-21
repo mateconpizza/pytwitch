@@ -12,6 +12,7 @@ from twitch.__about__ import __appname__
 # paths
 XDG_DATA_HOME = os.getenv('XDG_DATA_HOME', '~/.local/share')
 APP_HOME = Path(XDG_DATA_HOME).expanduser() / __appname__.lower()
+FIXTURES = APP_HOME / 'fixtures'
 
 # others
 UserCancel = NewType('UserCancel', int)

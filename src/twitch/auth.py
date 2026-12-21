@@ -172,7 +172,7 @@ async def account_info() -> dict:
 
 
 class AccountInfo(BaseModel):
-    model_config = ConfigDict(extra='ignore')
+    model_config = ConfigDict(extra='ignore', defer_build=True)
 
     id: int
     account: str

@@ -133,9 +133,11 @@ required-imports = ["from __future__ import annotations"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/twitch/player.py" = ["S603", "A001"]
-"src/twitch/__about__.py" = ["I002"]
+"src/twitch/__about__.py" = ["I002", "PLC0415"]
 "src/twitch/setup.py" = ["T201"]
 "src/twitch/__main__.py" = ["PLC0415", "T201"]
+"src/twitch/cli.py" = ["PLC0415"]
+"src/twitch/_exceptions.py" = ["PLC0415"]
 "src/twitch/auth.py" = ["T201"]
 "src/twitch/app/account.py" = ["T201"]
 "tests/**/*" = [

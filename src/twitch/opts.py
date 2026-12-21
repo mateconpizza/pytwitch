@@ -22,9 +22,8 @@ from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
+from twitch import constants
 from twitch import models
-from twitch.api_test import FIXTURES
-from twitch.constants import Icons
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,7 +35,7 @@ if TYPE_CHECKING:
 
 menu_interface: MenuInterface | None = None
 
-LINE_SEP = Icons.LIGHT_HORIZONTAL
+LINE_SEP = constants.Icons.LIGHT_HORIZONTAL
 
 
 class MenuNavigation(Enum):
@@ -526,7 +525,7 @@ class Dev(dict[str, DevOption]):
                 name = ask_filename()
                 if not name:
                     return
-                filename = FIXTURES / name
+                filename = constants.FIXTURES / name
                 filename = ensure_json(filename)
 
                 filename.parent.mkdir(parents=True, exist_ok=True)
@@ -536,7 +535,7 @@ class Dev(dict[str, DevOption]):
                 name = ask_filename()
                 if not name:
                     return
-                filename = FIXTURES / f'{datetime.now(UTC):%Y-%m-%d}_{name}_{random_string(8)}.json'
+                filename = constants.FIXTURES / f'{datetime.now(UTC):%Y-%m-%d}_{name}_{random_string(8)}.json'
 
                 filename.parent.mkdir(parents=True, exist_ok=True)
                 filename.write_text(text, encoding='utf-8')

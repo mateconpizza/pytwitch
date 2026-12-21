@@ -82,7 +82,7 @@ class Fetcher:
             self.api.channels.streams(),
         )
 
-        streams = {s['user_name']: FollowedStream(**s, render=r) for s in sdata if 'type' in s}
+        streams = {s['user_name']: FollowedStream(**s, render=r, followed=True) for s in sdata if 'type' in s}
         self.online = len(streams)
 
         followed_channels = {c['broadcaster_name']: ChannelInfo(**c, render=r) for c in cdata if 'type' not in c}
@@ -98,7 +98,7 @@ class Fetcher:
     @spinner('Fetching streams...')
     @fake_delay(0.7)
     async def streams(self, r: RenderOpts) -> Iterable[FollowedStream]:
-        return (FollowedStream(**item, render=r) for item in await self.api.channels.streams())
+        return (FollowedStream(**item, render=r, followed=True) for item in await self.api.channels.streams())
 
     @astimeit
     @spinner('Fetching channels...')

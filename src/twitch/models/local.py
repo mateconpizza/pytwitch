@@ -42,6 +42,7 @@ class LocalFollowedChannel(BaseModel, Renderable):
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
     live: bool = Field(default=False, exclude=True)
     playable: bool = Field(default=False, exclude=True)
+    followed: bool | None = Field(default=None, exclude=True)
 
     @property
     def id(self) -> str:

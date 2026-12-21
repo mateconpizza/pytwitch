@@ -268,6 +268,7 @@ class ChannelInfo(BaseModel, Renderable):
     live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
     playable: bool = Field(default=False, exclude=True)
+    followed: bool | None = Field(default=None, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.user_id, self.name))

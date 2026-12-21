@@ -46,7 +46,7 @@ class App:
         handlers = {
             opts.BrowseAction.STREAMS: views.show_streams,
             opts.BrowseAction.CHANNELS: views.show_channels,
-            opts.BrowseAction.GAMES: views.show_local_games,
+            opts.BrowseAction.GAMES: views.show_local_games_fast,
             opts.BrowseAction.CHANNELS_AND_STREAMS: views.show_streams_and_channels_back,
             opts.BrowseAction.UPCOMING_STREAMS: views.show_all_upcoming_events,
             opts.BrowseAction.LOCAL_CHANNELS: views.show_local_channels,
@@ -69,6 +69,5 @@ class App:
                 result = await handler()
                 if result is opts.MenuNavigation.QUIT:
                     return 0
-
                 if result is not opts.MenuNavigation.BACK:
                     return result

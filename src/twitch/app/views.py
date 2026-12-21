@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from twitch.app.content import Content
     from twitch.app.prompt import Prompt
     from twitch.models.category import Category
-    from twitch.models.category import Game
     from twitch.models.streams import FollowedStream
 
 
@@ -78,8 +77,11 @@ class Views:
     async def show_local_channels(self) -> opts.MenuResult:
         return await self._list(*await self.content.local_channels())
 
-    async def show_local_games(self) -> opts.MenuResult:
+    async def show_local_games_with_streams(self) -> opts.MenuResult:
         return await self.show_followed_games(*await self.content.local.games.process())
+
+    async def show_local_games_fast(self) -> opts.MenuResult:
+        return await self._browse_games(*await self.content.local.games.process())
 
     async def show_streams_and_channels(self):
         return await self.run(*await self.content.channels_and_streams())
@@ -125,38 +127,18 @@ class Views:
         )
 
     async def show_by_game_query(self) -> opts.MenuResult:
-        query = self.prompt.take_input(
-            'Search <games> or <categories>',
-            'TwitchGameSearch> ',
-        )
+        query = self.prompt.take_input('Search <games> or <categories>', 'TwitchGameSearch> ')
         if not query:
             log.warning('query search cancelled by user')
             return opts.MenuNavigation.BACK
 
-        games: dict[str, Game] = {g.id: g for g in await self.content.search_games(query)}
+        games = {g.id: g for g in await self.content.search_games(query)}
         if not games:
             self.prompt.select({}, mesg=f'> No <games> or <categories> found with {query=}')
             return opts.MenuNavigation.BACK
 
-        menu_items = self.prompt.with_dev_opts(games)
         mesg = f"> Showing ({len(games)}) <games> or <categories> from <query> '{query}'"
-
-        while True:
-            game, _keycode = self.prompt.select(menu_items, mesg=mesg)
-
-            if isinstance(game, opts.DevOption):
-                opts.Dev.run(game.action, games)
-                continue
-
-            if game is None:
-                return opts.MenuNavigation.BACK
-
-            await self.show_game(
-                SimpleNamespace(
-                    game_id=game.id,
-                    game_name=game.name,
-                )
-            )
+        return await self._browse_games(games, mesg)
 
     async def show_game(self, item: SimpleNamespace) -> opts.MenuResult:
         while True:
@@ -286,27 +268,26 @@ class Views:
                 if result is not opts.MenuNavigation.BACK:
                     return result
 
+    async def _is_followed_on_twitch(self, item) -> bool:
+        if (flag := getattr(item, 'followed', None)) is not None:
+            return flag
+        return await self.content.is_followed(item.user_id)  # unknown origin, so look it up
+
     async def _action_options(self, item) -> dict:
         hidden = {opts.StreamAction.UNFOLLOW, opts.StreamAction.FOLLOW}
 
-        is_local = await self.content.local.channels.is_followed(item.user_id)
-        on_twitch = await self.content.is_followed(item.user_id)
-
-        if is_local:
+        if await self.content.local.channels.is_followed(item.user_id):
             hidden.remove(opts.StreamAction.UNFOLLOW)
-        elif not on_twitch:
+        elif not await self._is_followed_on_twitch(item):
             hidden.remove(opts.StreamAction.FOLLOW)
 
         if not item.playable:
-            hidden.update(
-                {opts.StreamAction.PLAY, opts.StreamAction.CHAT, opts.StreamAction.GAME, opts.StreamAction.CHAT}
-            )
+            hidden.update({opts.StreamAction.PLAY, opts.StreamAction.CHAT, opts.StreamAction.GAME})
 
         options = {o.action.value: o for o in opts.STREAM_OPTIONS if o.action not in hidden}
 
         if self.prompt.dev:
-            dev_opts = {o.action.value: o for o in opts.DEV_OPTIONS if o.action not in hidden}
-            options.update(dev_opts)
+            options.update({o.action.value: o for o in opts.DEV_OPTIONS if o.action not in hidden})
 
         return options
 
@@ -411,21 +392,20 @@ class Views:
         viewers = sum(c.total_viewers() for c in categories.values())
         chans = sum(c.channels_live() for c in categories.values())
         mesg = f'> Showing ({len(categories)}) {kind} categories ({chans} streams and {fmt.number(viewers)} viewers)'
-        menu_items = self.prompt.with_dev_opts(categories)
+        return await self._browse_games(categories, mesg)
+
+    async def _browse_games(self, games: Mapping[str, Any], mesg: str) -> opts.MenuResult:
+        """Let the user pick a game (or category) from `games` and open its menu."""
+        menu_items = self.prompt.with_dev_opts(games)
 
         while True:
             game, _keycode = self.prompt.select(menu_items, mesg=mesg)
 
-            if isinstance(game, opts.DevOption):
-                opts.Dev.run(game.action, categories)
-                continue
-
             if game is None:
                 return opts.MenuNavigation.BACK
 
-            await self.show_game(
-                SimpleNamespace(
-                    game_id=game.id,
-                    game_name=game.name,
-                )
-            )
+            if isinstance(game, opts.DevOption):
+                opts.Dev.run(game.action, games)
+                continue
+
+            await self.show_game(SimpleNamespace(game_id=game.id, game_name=game.name))

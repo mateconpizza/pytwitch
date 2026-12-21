@@ -37,16 +37,28 @@ class Prompt:
         preprocessor: Callable[[T], str] = str,
     ) -> tuple[T | None, int]:
         if not items:
+            log.warning('prompt.select called with empty items; mesg=%r', mesg)
             self.menu.select(items=['err: no items'], mesg=mesg, markup=False)
             return None, ActionAborted(130)
 
-        return self.menu.select(
+        log.debug(
+            'prompt.select menu=%s count=%d markup=%s ansi=%s mesg=%r',
+            getattr(self.menu, 'name', type(self.menu).__name__),
+            len(items),
+            self.render.markup,
+            self.render.ansi,
+            mesg,
+        )
+        result = self.menu.select(
             items=list(items.values()),
             mesg=mesg,
             markup=self.render.markup,
             ansi=self.render.ansi,
             preprocessor=preprocessor,
         )
+        selected, code = result
+        log.debug('prompt.select returned code=%r selected=%r', code, selected)
+        return result
 
     def take_input(self, mesg: str = '', prompt: str = 'Query>') -> str:
         return (self.menu.input(prompt=prompt, mesg=mesg) or '').strip()

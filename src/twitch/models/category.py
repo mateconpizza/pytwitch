@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping  # noqa: TC003
+from dataclasses import dataclass
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
@@ -16,6 +17,12 @@ from twitch.models import Renderable
 from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
 from twitch.models.streams import FollowedStream  # noqa: TC001
 from twitch.opts import RenderOpts
+
+
+@dataclass(frozen=True, slots=True)
+class GameRef:
+    game_id: str
+    game_name: str
 
 
 class Category(BaseModel, Renderable):

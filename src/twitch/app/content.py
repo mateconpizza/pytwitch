@@ -170,7 +170,10 @@ class Content:
     async def local_channels(self):
         return await self._cached(self.local.channels.cache_key, self.local.channels.process, TTL_LONG)
 
-    async def local_games(self, games: Mapping[str, LocalGameFollowed | Game]) -> dict[str, Category]:
+    async def local_games(self):
+        return await self._cached(self.local.games.cache_key, self.local.games.process, TTL_LONG)
+
+    async def local_games_with_streams(self, games: Mapping[str, LocalGameFollowed | Game]) -> dict[str, Category]:
         """Followed games that are live, most viewers first."""
         sem = asyncio.Semaphore(5)
 

@@ -123,10 +123,10 @@ class AccountMenu:
             if opt is None:
                 # ESC goes back, anything else quits
                 return opts.MenuNavigation.BACK if keycode == UserCancel(1) else keycode
-            if opt.action == opts.AccountAction.BACK:
+            if opt.action == opts.NavigationAction.BACK:
                 return opts.MenuNavigation.BACK
 
-            if opt.action == opts.AccountAction.QUIT:
+            if opt.action == opts.NavigationAction.QUIT:
                 return opts.MenuNavigation.QUIT
 
             if handler := handlers.get(opt.action):

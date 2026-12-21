@@ -62,7 +62,7 @@ class App:
             opt, keycode = self.prompt.select(options, preprocessor=preprocessor)
             if opt is None:
                 return keycode
-            if opt.action == opts.StreamAction.BACK:
+            if opt.action == opts.NavigationAction.BACK:
                 return 0
 
             if handler := handlers.get(opt.action):

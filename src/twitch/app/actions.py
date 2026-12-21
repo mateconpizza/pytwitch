@@ -82,3 +82,9 @@ class Actions:
     async def save_as_json_with_date(self, item) -> MenuResult:
         Dev.run(DevAction.SAVE_JSON_DATE, {item.name: item})
         return MenuNavigation.BACK
+
+    async def set_reminder(self, item) -> MenuResult:
+        raise NotImplementedError
+
+    async def remove_reminder(self, item) -> MenuResult:
+        raise NotImplementedError

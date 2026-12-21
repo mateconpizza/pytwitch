@@ -110,16 +110,16 @@ class FollowedChannel(BaseModel, Renderable):
         return hash((self.user_id, self.name))
 
     @property
+    def name(self) -> str:
+        return str(self)
+
+    @property
     def user_id(self) -> str:
         return self.broadcaster_id
 
     @property
     def local(self) -> bool:
         return False
-
-    @property
-    def name(self) -> str:
-        return str(self)
 
     @property
     def offline_icon(self) -> str:
@@ -160,16 +160,16 @@ class Channel(BaseModel, Renderable):
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
 
     @property
+    def name(self) -> str:
+        return self.display_name
+
+    @property
     def user_id(self) -> str:
         return self.id
 
     @property
     def local(self) -> bool:
         return False
-
-    @property
-    def name(self) -> str:
-        return self.display_name
 
     @property
     def playable(self) -> bool:
@@ -310,10 +310,18 @@ class ChannelSchedule(BaseModel):
     broadcaster_name: str
     segments: list[Segment] | None = None
 
+    @property
+    def name(self) -> str:
+        return self.broadcaster_name
+
 
 class Category(BaseModel):
     id: str
     name: str
+
+    @property
+    def name(self) -> str:
+        return self.name
 
 
 class Segment(BaseModel, Renderable):
@@ -329,6 +337,10 @@ class Segment(BaseModel, Renderable):
     broadcaster_name: str = Field(default='', exclude=True)
     name_width: int = Field(default=0, exclude=True)
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+
+    @property
+    def name(self) -> str:
+        return self.title
 
     def with_broadcaster(self, name: str, width: int) -> Self:
         return self.model_copy(

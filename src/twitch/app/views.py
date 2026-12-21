@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from typing import Any
 
@@ -12,6 +11,7 @@ from twitch import sort
 from twitch._exceptions import ItemNotPlaylableError
 from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
+from twitch.models.category import GameRef
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable
@@ -81,7 +81,7 @@ class Views:
         return await self.show_followed_games(*await self.content.local.games.process())
 
     async def show_local_games_fast(self) -> opts.MenuResult:
-        return await self._browse_games(*await self.content.local.games.process())
+        return await self._browse_games(*await self.content.local_games())
 
     async def show_streams_and_channels(self):
         return await self.run(*await self.content.channels_and_streams())
@@ -105,13 +105,13 @@ class Views:
         streams = {s.name: s for s in await self.content.top_streams()}
         return await self._list(streams, f'> Showing ({len(streams)}) top streams')
 
-    async def show_channel_game(self, game_id: str, game_name: str) -> opts.MenuResult:
+    async def show_channel_game(self, game_id: str) -> opts.MenuResult:
         streams = await self.content.game_streams(game_id)
         if not streams:
-            self.prompt.select({}, mesg=f'> No <streams> found for <{game_name}>')
+            self.prompt.select({}, mesg='> No <streams> found')
             return opts.MenuNavigation.BACK
 
-        mesg = f'> Showing ({len(streams)}) <streams> from <{game_name}> game'
+        mesg = f'> Showing ({len(streams)}) <streams>'
         return await self.run(streams, mesg, on_escape=opts.MenuNavigation.BACK)
 
     async def show_by_channel_query(self) -> opts.MenuResult:
@@ -140,7 +140,17 @@ class Views:
         mesg = f"> Showing ({len(games)}) <games> or <categories> from <query> '{query}'"
         return await self._browse_games(games, mesg)
 
-    async def show_game(self, item: SimpleNamespace) -> opts.MenuResult:
+    async def show_game(self, item: GameRef) -> opts.MenuResult:
+        handlers = {
+            opts.GameAction.LIVE: self.show_channel_game,
+            opts.GameAction.CLIPS: self.show_game_clips,
+            opts.GameAction.VIDEOS: self.show_game_videos,
+            opts.GameAction.UNFOLLOW: self.actions.unfollow_game,
+            opts.GameAction.FOLLOW: self._game_follow,
+        }
+        if self.prompt.dev:
+            handlers.update(self._get_dev_actions())
+
         while True:
             hidden = {opts.GameAction.UNFOLLOW, opts.GameAction.FOLLOW}
             is_followed = await self.content.local.games.is_followed(item.game_id)
@@ -151,36 +161,28 @@ class Views:
                 hidden.remove(opts.GameAction.UNFOLLOW)
 
             options = {o.action.value: o for o in opts.GAME_OPTIONS if o.action not in hidden}
-            selected, _keycode = self.prompt.select(
+            opt, _keycode = self.prompt.select(
                 options,
                 mesg=f'> game <{item.game_name}> actions',
                 preprocessor=self.prompt.formatter(options),
             )
 
-            if not selected:
+            if opt is None or opt.action == opts.NavigationAction.BACK:
                 return opts.MenuNavigation.BACK
 
-            match selected.action:
-                case opts.GameAction.LIVE:
-                    await self.show_channel_game(item.game_id, item.game_name)
-                case opts.GameAction.CLIPS:
-                    await self.show_game_clips(item.game_id)
-                case opts.GameAction.VIDEOS:
-                    await self.show_game_videos(item.game_id)
-                case opts.GameAction.UNFOLLOW:
-                    await self.actions.unfollow_game(item.game_id)
-                case opts.GameAction.FOLLOW:
-                    game = await self.content.game(item.game_id)
-                    if not game:
-                        log.warning('game not found: id=%s', item.game_id)
-                        return opts.MenuNavigation.BACK
-                    await self.actions.follow_game(game)
+            if opt.action == opts.NavigationAction.QUIT:
+                return opts.MenuNavigation.QUIT
+
+            if handler := handlers.get(opt.action):
+                result = await handler(item.game_id)
+                if result is not opts.MenuNavigation.BACK:
+                    return result
 
     async def show_top_games(self) -> opts.MenuResult:
         return await self._browse_categories(await self.content.top_games(), 'top')
 
     async def show_followed_games(self, games, _mesg: str) -> opts.MenuResult:
-        return await self._browse_categories(await self.content.local_games(games), 'followed')
+        return await self._browse_categories(await self.content.local_games_with_streams(games), 'followed')
 
     async def show_game_clips(self, game_id: str) -> opts.MenuResult:
         return await self._pick_and_play(*await self.content.game_clips(game_id))
@@ -233,14 +235,7 @@ class Views:
             opts.StreamAction.UPCOMING: self.show_upcoming_event,
         }
         if self.prompt.dev:
-            handlers.update(
-                {
-                    opts.DevAction.PRINT_JSON: self.actions.print_item,
-                    opts.DevAction.PRINT_TYPE: self.actions.print_type,
-                    opts.DevAction.SAVE_JSON: self.actions.save_as_json,
-                    opts.DevAction.SAVE_JSON_DATE: self.actions.save_as_json_with_date,
-                }
-            )
+            handlers.update(self._get_dev_actions())
 
         mesg = f'> item <{item.name}> actions'
         hidden: set[opts.StreamAction] = set()
@@ -252,10 +247,10 @@ class Views:
                 mesg=mesg,
                 preprocessor=self.prompt.formatter(options),
             )
-            if opt is None or opt.action == opts.StreamAction.BACK:
+            if opt is None or opt.action == opts.NavigationAction.BACK:
                 return opts.MenuNavigation.BACK
 
-            if opt.action == opts.StreamAction.QUIT:
+            if opt.action == opts.NavigationAction.QUIT:
                 log.debug('quit requested from item_actions for item=%r', item)
                 return opts.MenuNavigation.QUIT
 
@@ -372,21 +367,45 @@ class Views:
                 description=fmt.calculate_live_time(item.followed_at),
             )
 
+        mesg = f'> item <{item.name}> information\n> Hit enter to copy'
         while True:
             selected, _ = self.prompt.select(
                 rows,
-                mesg=f'> item <{item.name}> information\n> Hit enter to copy',
+                mesg=mesg,
                 preprocessor=self.prompt.formatter(rows),
             )
             if selected is None:
                 return opts.MenuNavigation.BACK
             clipboard.copy(selected.description)
+            mesg = f"> item <{item.name}> information\n> Copied '{selected.label}' to clipboard"
 
     async def _show_upcoming_events(self, fetch: Callable[[], Awaitable[tuple[Any, ...]]]) -> opts.MenuResult:
+        options = {o.action.value: o for o in opts.EVENT_OPTIONS}
+        handlers = {
+            opts.EventAction.SET_REMINDER: self.actions.set_reminder,
+            opts.EventAction.REMOVE_REMINDER: self.actions.remove_reminder,
+        }
+        if self.prompt.dev:
+            options.update({o.action.value: o for o in opts.DEV_OPTIONS})
+            handlers.update(self._get_dev_actions())
+
         while True:
-            selected, _keycode = self.prompt.select(*await fetch())
+            event, _keycode = self.prompt.select(*await fetch())
+            if not event:
+                return opts.MenuNavigation.BACK
+
+            selected, _keycode = self.prompt.select(
+                options,
+                mesg='> event fixme',
+                preprocessor=self.prompt.formatter(options),
+            )
             if not selected:
                 return opts.MenuNavigation.BACK
+
+            if handler := handlers.get(selected.action):
+                result = await handler(item=event)
+                if result is not opts.MenuNavigation.BACK:
+                    return result
 
     async def _browse_categories(self, categories: Mapping[str, Category], kind: str) -> opts.MenuResult:
         viewers = sum(c.total_viewers() for c in categories.values())
@@ -408,4 +427,20 @@ class Views:
                 opts.Dev.run(game.action, games)
                 continue
 
-            await self.show_game(SimpleNamespace(game_id=game.id, game_name=game.name))
+            await self.show_game(GameRef(game_id=game.id, game_name=game.name))
+
+    def _get_dev_actions(self) -> dict:
+        return {
+            opts.DevAction.PRINT_JSON: self.actions.print_item,
+            opts.DevAction.PRINT_TYPE: self.actions.print_type,
+            opts.DevAction.SAVE_JSON: self.actions.save_as_json,
+            opts.DevAction.SAVE_JSON_DATE: self.actions.save_as_json_with_date,
+        }
+
+    async def _game_follow(self, game_id: str) -> opts.MenuResult:
+        game = await self.content.game(game_id)
+        if not game:
+            log.warning('game not found: id=%s', game_id)
+            return opts.MenuNavigation.BACK
+        await self.actions.follow_game(game)
+        return opts.MenuNavigation.BACK

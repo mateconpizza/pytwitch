@@ -58,6 +58,11 @@ class RenderOpts:
             raise ValueError(err)
 
 
+class NavigationAction(StrEnum):
+    BACK = 'back'
+    QUIT = 'quit'
+
+
 class StreamAction(StrEnum):
     PLAY = 'play'
     CLIPS = 'clips'
@@ -67,9 +72,7 @@ class StreamAction(StrEnum):
     FOLLOW = 'follow'
     UNFOLLOW = 'unfollow'
     GAME = 'game'
-    QUIT = 'quit'
     OPEN = 'open'
-    BACK = 'back'
     UPCOMING = 'upcoming'
 
 
@@ -104,8 +107,6 @@ class AccountAction(StrEnum):
     DISCONNECT = 'disconnect'
     SWITCH = 'change'
     SHOW = 'show'
-    BACK = 'back'
-    QUIT = 'quit'
 
 
 class GameAction(StrEnum):
@@ -116,10 +117,9 @@ class GameAction(StrEnum):
     FOLLOW = 'follow'
 
 
-class ClipVideoAction(StrEnum):
-    PLAY = 'play'
-    INFO = 'info'
-    DOWNLOAD = 'download'
+class EventAction(StrEnum):
+    SET_REMINDER = 'set_reminder'
+    REMOVE_REMINDER = 'remove_reminder'
 
 
 class DevAction(StrEnum):
@@ -143,7 +143,7 @@ class DevAction(StrEnum):
 class MenuOption(BaseModel, models.Renderable):
     model_config = ConfigDict(extra='ignore')
 
-    action: StreamAction | BrowseAction | AccountAction | DevAction | GameAction
+    action: StreamAction | BrowseAction | AccountAction | DevAction | GameAction | EventAction | NavigationAction
     label: str
     description: str
     label_color: ColorName = ColorName.CYAN
@@ -156,46 +156,71 @@ class MenuOption(BaseModel, models.Renderable):
 
 
 STREAM_OPTIONS = (
-    MenuOption(action=StreamAction.PLAY, label='Play', description='play stream with mpv'),
-    MenuOption(action=StreamAction.GAME, label='Game', description='browse streams in this category'),
-    MenuOption(action=StreamAction.CLIPS, label='Clips', description='browse clips from this channel'),
-    MenuOption(action=StreamAction.VIDEOS, label='Videos', description='browse videos from this channel'),
-    MenuOption(action=StreamAction.UPCOMING, label='Upcoming', description="channel's upcoming streams"),
-    MenuOption(action=StreamAction.INFO, label='Info', description='stream and channel details'),
+    MenuOption(
+        action=StreamAction.PLAY,
+        label='Play',
+        description='Play stream with mpv',
+    ),
+    MenuOption(
+        action=StreamAction.GAME,
+        label='Game',
+        description='Browse streams in this category',
+    ),
+    MenuOption(
+        action=StreamAction.CLIPS,
+        label='Clips',
+        description='Browse clips from this channel',
+    ),
+    MenuOption(
+        action=StreamAction.VIDEOS,
+        label='Videos',
+        description='Browse videos from this channel',
+    ),
+    MenuOption(
+        action=StreamAction.UPCOMING,
+        label='Upcoming',
+        description="Channel's upcoming streams",
+    ),
     MenuOption(
         action=StreamAction.FOLLOW,
         label='Follow',
-        description='save channel to local list',
+        description='Save channel to local list',
         label_color=ColorName.GREEN,
     ),
     MenuOption(
         action=StreamAction.UNFOLLOW,
         label='Unfollow',
-        description='remove channel from local list',
+        description='Remove channel from local list',
         label_color=ColorName.DARK_RED,
+    ),
+    MenuOption(
+        action=StreamAction.INFO,
+        label='Info',
+        description='Stream and channel details',
+        label_color=ColorName.DARK_CYAN,
     ),
     MenuOption(
         action=StreamAction.OPEN,
         label='Open',
-        description='open channel page in browser',
+        description='Open channel page in browser',
         label_color=ColorName.DARK_CYAN,
     ),
     MenuOption(
         action=StreamAction.CHAT,
         label='Chat',
-        description='open channel chat in browser',
+        description='Open channel chat in browser',
         label_color=ColorName.DARK_CYAN,
     ),
     MenuOption(
-        action=StreamAction.BACK,
+        action=NavigationAction.BACK,
         label='Back',
-        description='return to the previous menu',
+        description='Return to the previous menu',
         label_color=ColorName.LIGHT_GREY,
     ),
     MenuOption(
-        action=StreamAction.QUIT,
+        action=NavigationAction.QUIT,
         label='Quit',
-        description='exit app',
+        description='Exit',
         label_color=ColorName.LIGHT_GREY,
     ),
 )
@@ -205,32 +230,32 @@ BROWSE_OPTIONS = (
     MenuOption(
         action=BrowseAction.STREAMS,
         label='Followed Streams',
-        description='live streams from followed channels',
+        description='Live streams from followed channels',
     ),
     MenuOption(
         action=BrowseAction.CHANNELS,
         label='Followed Channels',
-        description='all channels you follow',
+        description='All channels you follow',
     ),
     MenuOption(
         action=BrowseAction.GAMES,
         label='Followed Games',
-        description='games with their live streams',
+        description='Games with their live streams',
     ),
     MenuOption(
         action=BrowseAction.LOCAL_CHANNELS,
         label='Local Channels',
-        description='channels saved locally',
+        description='Channels saved locally',
     ),
     MenuOption(
         action=BrowseAction.UPCOMING_STREAMS,
         label='Upcoming Streams',
-        description='upcoming streams from followed channels',
+        description='Upcoming streams from followed channels',
     ),
     MenuOption(
         action=BrowseAction.CHANNELS_AND_STREAMS,
         label='Streams and Local',
-        description='channels with their live status',
+        description='Channels with their live status',
     ),
     MenuOption(
         action=BrowseAction.SEP,
@@ -242,22 +267,22 @@ BROWSE_OPTIONS = (
     MenuOption(
         action=BrowseAction.TOP_STREAMS,
         label='Top Streams',
-        description='popular live streams',
+        description='Popular live streams',
     ),
     MenuOption(
         action=BrowseAction.TOP_GAMES,
         label='Top Games',
-        description='popular games',
+        description='Popular games',
     ),
     MenuOption(
         action=BrowseAction.QUERY_CHANNEL,
         label='Search Channel',
-        description='find channels by name',
+        description='Find channels by name',
     ),
     MenuOption(
         action=BrowseAction.QUERY_GAME,
         label='Search Game',
-        description='find games and categories',
+        description='Find games and categories',
     ),
     MenuOption(
         action=BrowseAction.SEP,
@@ -269,7 +294,7 @@ BROWSE_OPTIONS = (
     MenuOption(
         action=BrowseAction.ACCOUNT,
         label='Twitch Account',
-        description='manage your connected Twitch account',
+        description='Manage your connected Twitch account',
     ),
 )
 
@@ -278,36 +303,36 @@ ACCOUNT_OPTIONS = (
     MenuOption(
         action=AccountAction.SHOW,
         label='Information',
-        description='view connected account and authorization details',
+        description='View connected account and authorization details',
     ),
     MenuOption(
         action=AccountAction.CONNECT,
         label='Add Account',
-        description='authorize a Twitch account',
+        description='Authorize a Twitch account',
         label_color=ColorName.GREEN,
     ),
     MenuOption(
         action=AccountAction.DISCONNECT,
         label='Disconnect',
-        description='remove your saved account authorization',
+        description='Remove your saved account authorization',
         label_color=ColorName.RED,
     ),
     MenuOption(
         action=AccountAction.SWITCH,
         label='Switch',
-        description='switch to another account',
+        description='Switch to another account',
         label_color=ColorName.DARK_CYAN,
     ),
     MenuOption(
-        action=AccountAction.BACK,
+        action=NavigationAction.BACK,
         label='Back',
-        description='return to the previous menu',
+        description='Return to the previous menu',
         label_color=ColorName.LIGHT_GREY,
     ),
     MenuOption(
-        action=AccountAction.QUIT,
+        action=NavigationAction.QUIT,
         label='Quit',
-        description='exit app',
+        description='Exit',
         label_color=ColorName.LIGHT_GREY,
     ),
 )
@@ -324,25 +349,25 @@ DEV_OPTIONS = (
     MenuOption(
         action=DevAction.PRINT_JSON,
         label='PRINT',
-        description='print as JSON',
+        description='Print as JSON',
         label_color=ColorName.DARK_YELLOW,
     ),
     MenuOption(
         action=DevAction.PRINT_TYPE,
         label='TYPE',
-        description='print object type',
+        description='Print object type',
         label_color=ColorName.DARK_YELLOW,
     ),
     MenuOption(
         action=DevAction.SAVE_JSON,
         label='JSON',
-        description='save as JSON',
+        description='Save as JSON',
         label_color=ColorName.DARK_YELLOW,
     ),
     MenuOption(
         action=DevAction.SAVE_JSON_DATE,
         label='JSON',
-        description='save as JSON with date',
+        description='Save as JSON with date',
         label_color=ColorName.DARK_YELLOW,
     ),
 )
@@ -352,31 +377,56 @@ GAME_OPTIONS = (
     MenuOption(
         action=GameAction.LIVE,
         label='Live Streams',
-        description='browse live streams from this game',
+        description='Browse live streams from this game',
     ),
     MenuOption(
         action=GameAction.CLIPS,
         label='Clips',
-        description='browse clips from this game',
+        description='Browse clips from this game',
         label_color=ColorName.DARK_YELLOW,
     ),
     MenuOption(
         action=GameAction.VIDEOS,
         label='Videos/VODs',
-        description='browse videos from this game',
+        description='Browse videos from this game',
         label_color=ColorName.DARK_YELLOW,
     ),
     MenuOption(
         action=GameAction.FOLLOW,
         label='Follow',
-        description='follow this game',
+        description='Follow this game',
         label_color=ColorName.GREEN,
     ),
     MenuOption(
         action=GameAction.UNFOLLOW,
         label='Unfollow',
-        description='unfollow this game',
+        description='Unfollow this game',
         label_color=ColorName.RED,
+    ),
+    MenuOption(
+        action=NavigationAction.BACK,
+        label='Back',
+        description='Return to the previous menu',
+        label_color=ColorName.LIGHT_GREY,
+    ),
+    MenuOption(
+        action=NavigationAction.QUIT,
+        label='Quit',
+        description='Exit',
+        label_color=ColorName.LIGHT_GREY,
+    ),
+)
+
+EVENT_OPTIONS = (
+    MenuOption(
+        action=EventAction.SET_REMINDER,
+        label='Set reminder',
+        description='Notify when this stream goes live',
+    ),
+    MenuOption(
+        action=EventAction.REMOVE_REMINDER,
+        label='Remove reminder',
+        description='Stop notifications for this event',
     ),
 )
 
@@ -390,7 +440,7 @@ def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8, desc
         label_text, desc_text = f'{opt.label:<{padding}}', opt.description
 
     label = option._span(
-        label_text,
+        label_text.capitalize(),
         weight=PangoMarkup.Weight.BOLD,
         foreground=opt.label_color,
     )

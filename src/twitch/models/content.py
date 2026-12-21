@@ -56,8 +56,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE.hex,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -65,8 +64,7 @@ class FollowedContentClip(BaseModel, Renderable):
     def creator_fmt(self) -> str:
         return self._span(
             self.creator_name,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
+            foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -74,8 +72,7 @@ class FollowedContentClip(BaseModel, Renderable):
     def broadcaster_fmt(self) -> str:
         return self._span(
             f'on {self.broadcaster_name}',
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
         )
 
     @property
@@ -83,8 +80,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
         )
 
     @property
@@ -98,8 +94,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             duration,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -107,8 +102,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             self.key,
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
         )
 
     @property
@@ -116,8 +110,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             fmt.date(self.created_at),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -128,8 +121,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             '[FEATURED]',
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.GREEN.hex,
-            fg_ansi=ColorName.GREEN,
+            foreground=ColorName.GREEN,
             weight=PangoMarkup.Weight.BOLD,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
@@ -193,8 +185,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE.hex,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -202,8 +193,7 @@ class FollowedContentVideo(BaseModel, Renderable):
     def user_fmt(self) -> str:
         return self._span(
             self.user_name,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
+            foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -212,8 +202,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             f'[{self.type.upper()}]',
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -222,8 +211,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
         )
 
     @property
@@ -231,8 +219,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             self.duration,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -240,8 +227,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             self.key,
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
         )
 
     @property
@@ -250,8 +236,7 @@ class FollowedContentVideo(BaseModel, Renderable):
             fmt.date(self.created_at),
             size=PangoMarkup.Size.MEDIUM,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -259,8 +244,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.date(self.published_at),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     def __str__(self) -> str:

@@ -392,13 +392,11 @@ def format_option(opt: MenuOption, *, render: RenderOpts, padding: int = 8, desc
     label = option._span(
         label_text,
         weight=PangoMarkup.Weight.BOLD,
-        foreground=opt.label_color.hex,
-        fg_ansi=opt.label_color,
+        foreground=opt.label_color,
     )
     description = option._span(
         desc_text,
-        foreground=opt.desc_color.hex,
-        fg_ansi=opt.desc_color,
+        foreground=opt.desc_color,
     )
 
     return f'{label}  {description}'
@@ -418,16 +416,14 @@ class FollowMenuOption(BaseModel, models.Renderable):
 
         icon = self._span(
             symbol,
-            foreground=color.hex,
-            fg_ansi=color,
+            foreground=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
         )
 
         label = self._span(
             self.action.value,
-            foreground=color.hex,
-            fg_ansi=color,
+            foreground=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
         )
@@ -443,22 +439,17 @@ class DevOption(BaseModel, models.Renderable):
 
     def __str__(self) -> str:
         symbol, label, color = self.action.display
-
         icon = self._span(
             symbol,
-            foreground=color.hex,
-            fg_ansi=color,
+            foreground=color,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
         )
-
         action = self._span(
             label,
-            foreground=color.hex,
-            fg_ansi=color,
+            foreground=color,
             weight=PangoMarkup.Weight.BOLD,
         )
-
         return f'{icon} {action}'
 
 

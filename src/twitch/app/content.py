@@ -227,7 +227,7 @@ class Content:
             key=lambda _channel, segment: segment.title,
         )
 
-        return events, f'<{channel.broadcaster_name}> schedule'
+        return events, f'<{channel.broadcaster_name}> upcoming events'
 
     async def _load_upcoming_event(self, user_id: str, days: int = 30):
         return await self._cached(

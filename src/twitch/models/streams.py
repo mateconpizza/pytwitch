@@ -53,8 +53,7 @@ class FollowedStream(BaseModel, Renderable):
         return self._span(
             self.name,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
+            foreground=ColorName.CYAN,
         )
 
     @property
@@ -63,8 +62,7 @@ class FollowedStream(BaseModel, Renderable):
         return self._span(
             fmt.sanitize(title) if self.render.markup else title,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE.hex,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
         )
 
     @property
@@ -74,8 +72,7 @@ class FollowedStream(BaseModel, Renderable):
         return self._span(
             '[18+]',
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.DARK_RED.hex,
-            fg_ansi=ColorName.DARK_RED,
+            foreground=ColorName.DARK_RED,
             size=PangoMarkup.Size.SMALL,
         )
 
@@ -84,8 +81,7 @@ class FollowedStream(BaseModel, Renderable):
         since = fmt.calculate_live_time(self.started_at)
         return self._span(
             f'({since})',
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             style=PangoMarkup.FontStyle.ITALIC,
             size=PangoMarkup.Size.SMALL,
             alpha='45%',
@@ -95,8 +91,7 @@ class FollowedStream(BaseModel, Renderable):
     def live_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.FontSize.MEDIUM,
         )
 
@@ -106,8 +101,7 @@ class FollowedStream(BaseModel, Renderable):
             fmt.number(self.viewer_count),
             size=PangoMarkup.FontSize.MEDIUM,
             weight=PangoMarkup.FontWeight.BOLD,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
 
@@ -120,8 +114,7 @@ class FollowedStream(BaseModel, Renderable):
         game = fmt.sanitize(self.game_name) if self.render.markup else self.game_name
         return self._span(
             game,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,

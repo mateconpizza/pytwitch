@@ -62,8 +62,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
         )
         offline = self._span(
             'Offline',
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -85,8 +84,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -127,8 +125,7 @@ class FollowedChannel(BaseModel, Renderable):
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -186,8 +183,7 @@ class Channel(BaseModel, Renderable):
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -196,8 +192,7 @@ class Channel(BaseModel, Renderable):
     def offline_str(self) -> str:
         return self._span(
             'offline',
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -207,8 +202,7 @@ class Channel(BaseModel, Renderable):
     def online_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.LARGE,
             alpha='100%',
         )
@@ -217,8 +211,7 @@ class Channel(BaseModel, Renderable):
     def online_str(self) -> str:
         return self._span(
             'online',
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='100%',
@@ -233,13 +226,9 @@ class Channel(BaseModel, Renderable):
         return self.online_str if self.is_live else self.offline_str
 
     def category(self) -> str:
-        foreground = ColorName.YELLOW.hex if self.is_live else ColorName.GREY.hex
-        fg_ansi = ColorName.YELLOW if self.is_live else ColorName.WHITE
-
         return self._span(
             fmt.sanitize(self.game_name),
-            foreground=foreground,
-            fg_ansi=fg_ansi,
+            foreground=ColorName.YELLOW if self.is_live else ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
         )
@@ -251,7 +240,7 @@ class Channel(BaseModel, Renderable):
     def __str__(self) -> str:
         name = self._span(
             self.display_name,
-            fg_ansi=ColorName.GREEN if self.is_live else ColorName.WHITE,
+            foreground=ColorName.GREEN if self.is_live else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
         )
@@ -289,8 +278,7 @@ class ChannelInfo(BaseModel, Renderable):
     def icon_off(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.SMALL,
             alpha='50%',
         )
@@ -301,8 +289,7 @@ class ChannelInfo(BaseModel, Renderable):
             'offline',
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.MEDIUM,
             alpha='85%',
         )
@@ -311,7 +298,7 @@ class ChannelInfo(BaseModel, Renderable):
         user = self._span(
             self.name,
             weight=PangoMarkup.Weight.BOLD,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
             size=PangoMarkup.Size.LARGE,
         )
         return f'{user} {self.icon_off} {self.offline}'
@@ -358,15 +345,13 @@ class Segment(BaseModel, Renderable):
         schedule = self._span(
             _schedule_time(self.start_time, self.end_time),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.DARK_RED.hex,
-            fg_ansi=ColorName.DARK_RED,
+            foreground=ColorName.DARK_RED,
         )
 
         until = self._span(
             f'({time_until(self.start_time)})',
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
         title_str = self.title or 'Untitled stream'
@@ -380,8 +365,7 @@ class Segment(BaseModel, Renderable):
         name = self._span(
             f'{name_str:<{self.name_width}}',
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
+            foreground=ColorName.CYAN,
         )
 
         parts = [name, schedule, until]
@@ -390,8 +374,7 @@ class Segment(BaseModel, Renderable):
             parts.append(
                 self._span(
                     '↻',
-                    foreground=ColorName.RED.hex,
-                    fg_ansi=ColorName.RED,
+                    foreground=ColorName.RED,
                     weight=PangoMarkup.Weight.BOLD,
                 )
             )
@@ -400,8 +383,7 @@ class Segment(BaseModel, Renderable):
             game_name = self.category.name
             game = self._span(
                 fmt.sanitize(game_name) if self.render.markup else game_name,
-                foreground=ColorName.YELLOW.hex,
-                fg_ansi=ColorName.YELLOW,
+                foreground=ColorName.YELLOW,
                 weight=PangoMarkup.Weight.BOLD,
                 size=PangoMarkup.Size.MEDIUM,
                 font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
@@ -414,8 +396,7 @@ class Segment(BaseModel, Renderable):
             parts.append(
                 self._span(
                     '[CANCELED]',
-                    foreground=ColorName.RED.hex,
-                    fg_ansi=ColorName.RED,
+                    foreground=ColorName.RED,
                     weight=PangoMarkup.Weight.BOLD,
                     font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
                 )

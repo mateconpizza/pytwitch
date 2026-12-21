@@ -56,8 +56,7 @@ class Category(BaseModel, Renderable):
             font_variant=PangoMarkup.FontVariant.SMALL_CAPS,
             size=PangoMarkup.Size.SMALL,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -68,8 +67,7 @@ class Category(BaseModel, Renderable):
 
         return self._span(
             f'{LIVE_ICON} {nlive} users',
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.MEDIUM,
             weight=PangoMarkup.Weight.HEAVY,
         )
@@ -77,8 +75,7 @@ class Category(BaseModel, Renderable):
     def offline_fmt(self) -> str:
         return self._span(
             f'{LIVE_ICON} Offline',
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -88,9 +85,9 @@ class Category(BaseModel, Renderable):
     def name_fmt(self) -> str:
         return self._span(
             fmt.sanitize(self.name),
+            foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            fg_ansi=ColorName.CYAN,
         )
 
     def online_str(self) -> str:

@@ -205,7 +205,7 @@ class Fetcher:
         return await asyncio.gather(*task)
 
     @astimeit
-    @spinner("Fetching channel's schedule...")
+    @spinner('Fetching upcoming events...')
     @fake_delay(0.5)
     async def _upcoming_events(self) -> dict[str, ChannelSchedule] | None:
         broadcaster_ids = await self.api.channels.ids()

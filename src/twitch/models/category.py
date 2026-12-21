@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping  # noqa: TC003
+from dataclasses import dataclass
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
@@ -15,7 +16,13 @@ from twitch.constants import LIVE_ICON
 from twitch.models import Renderable
 from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
 from twitch.models.streams import FollowedStream  # noqa: TC001
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
+
+
+@dataclass(frozen=True, slots=True)
+class GameRef:
+    game_id: str
+    game_name: str
 
 
 class Category(BaseModel, Renderable):
@@ -25,7 +32,7 @@ class Category(BaseModel, Renderable):
     name: str
     channels: Mapping[str, FollowedStream | FollowedChannelInfo]
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
         return hash(self.name)
@@ -56,8 +63,7 @@ class Category(BaseModel, Renderable):
             font_variant=PangoMarkup.FontVariant.SMALL_CAPS,
             size=PangoMarkup.Size.SMALL,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
     @property
@@ -68,8 +74,7 @@ class Category(BaseModel, Renderable):
 
         return self._span(
             f'{LIVE_ICON} {nlive} users',
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.MEDIUM,
             weight=PangoMarkup.Weight.HEAVY,
         )
@@ -77,8 +82,7 @@ class Category(BaseModel, Renderable):
     def offline_fmt(self) -> str:
         return self._span(
             f'{LIVE_ICON} Offline',
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -88,9 +92,9 @@ class Category(BaseModel, Renderable):
     def name_fmt(self) -> str:
         return self._span(
             fmt.sanitize(self.name),
+            foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
-            fg_ansi=ColorName.CYAN,
         )
 
     def online_str(self) -> str:

@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
-from twitch.options import Dev
-from twitch.options import DevAction
-from twitch.options import MenuNavigation
-from twitch.options import MenuResult
+from twitch.opts import Dev
+from twitch.opts import DevAction
+from twitch.opts import MenuNavigation
+from twitch.opts import MenuResult
 from twitch.player import Player
 from twitch.player import play_stream
 
@@ -29,6 +29,13 @@ class Actions:
         self.player_args = player_args
 
     async def play(self, item) -> MenuResult:
+        log.debug(
+            'Playing stream item=%r url=%r player=%s extra_args=%r',
+            getattr(item, 'name', item),
+            item.url,
+            Player.MPV,
+            self.player_args,
+        )
         play_stream(item.url, Player.MPV, extra_args=self.player_args)
         return MenuNavigation.BACK
 
@@ -75,3 +82,9 @@ class Actions:
     async def save_as_json_with_date(self, item) -> MenuResult:
         Dev.run(DevAction.SAVE_JSON_DATE, {item.name: item})
         return MenuNavigation.BACK
+
+    async def set_reminder(self, item) -> MenuResult:
+        raise NotImplementedError
+
+    async def remove_reminder(self, item) -> MenuResult:
+        raise NotImplementedError

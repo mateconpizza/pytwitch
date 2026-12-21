@@ -10,6 +10,7 @@ from typing import Any
 
 from pyselector import Menu
 
+from twitch import opts
 from twitch.api import TwitchApi
 from twitch.api_test import APITest
 from twitch.app import App
@@ -18,7 +19,6 @@ from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
 from twitch.decorator import spinner
-from twitch.options import RenderOpts
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -52,6 +52,7 @@ def args() -> argparse.Namespace:
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
     parser.add_argument('--height', type=str, default='')
+    parser.add_argument('--width', type=str, default='85%')
     parser.add_argument('--dev', action='store_true')
 
     args = parser.parse_args()
@@ -63,7 +64,7 @@ def args() -> argparse.Namespace:
 
 
 def menu(args: argparse.Namespace) -> MenuInterface:
-    w, h = '85%', args.height
+    w, h = args.width, args.height
     if not h:
         h = '60%' if args.menu == 'rofi' else '80%'
 
@@ -84,6 +85,7 @@ def menu(args: argparse.Namespace) -> MenuInterface:
         width=w,
         height=h,
     )
+    opts.menu_interface = menu
     return menu
 
 
@@ -107,7 +109,7 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         menu=menu,
         player_args=args.args,
         dev=args.dev,
-        render=RenderOpts(
+        render=opts.RenderOpts(
             markup=args.no_markup,
             ansi=args.no_ansi,
         ),

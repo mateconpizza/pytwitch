@@ -16,12 +16,14 @@ from pyselector.markup import PangoSpan
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from twitch.options import RenderOpts
-
-EXCLUDED_FIELDS = frozenset({'markup', 'ansi', 'local', 'live', 'playable'})
+    from twitch.opts import RenderOpts
 
 
-def to_json(items: Mapping[str, Any], *, exclude: type | tuple[type, ...] | None = None) -> str:
+def to_json(
+    items: Mapping[str, Any],
+    *,
+    exclude: type | tuple[type, ...] | None = None,
+) -> str:
     records = []
 
     for item in items.values():
@@ -29,9 +31,9 @@ def to_json(items: Mapping[str, Any], *, exclude: type | tuple[type, ...] | None
             continue
 
         if isinstance(item, BaseModel):
-            record = item.model_dump(exclude=set(EXCLUDED_FIELDS))
+            record = item.model_dump(mode='json')
         elif is_dataclass(item) and not isinstance(item, type):
-            record = {key: value for key, value in asdict(item).items() if key not in EXCLUDED_FIELDS}
+            record = asdict(item)
         else:
             err = 'expected a dataclass or pydantic model instance'
             raise TypeError(err)

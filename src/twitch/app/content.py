@@ -5,6 +5,7 @@ import logging
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
+from twitch import sort
 from twitch.app.local import Local
 from twitch.cache import TTL_LONG
 from twitch.cache import TTL_LONGER
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from twitch.models.category import Game
     from twitch.models.local import LocalGameFollowed
     from twitch.models.streams import FollowedStream
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 log = logging.getLogger(__name__)
 
@@ -81,12 +82,10 @@ class Content:
         return str(user_id) in {str(c.broadcaster_id) for c in channels.values()}
 
     async def _load_channels(self) -> TwitchData:
-        channels = await self.fetch.channels()
-        ordered = sorted(channels, key=lambda c: c.broadcaster_name.casefold())
-        items = {c.broadcaster_name: c for c in ordered}
+        items = {c.broadcaster_name: c for c in await self.fetch.channels()}
         if not items:
             return items, '> No channels found'
-        return items, f'> Showing ({len(items)}) channels'
+        return sort.by(items, key=sort.by_name), f'> Showing ({len(items)}) channels'
 
     async def channels_and_streams(self):
         return await self._cached(
@@ -108,7 +107,7 @@ class Content:
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
         clips = await self.fetch.clips(item.user_id, self.render)
-        items = {c.key: c for c in sorted(clips, key=lambda c: c.created_at, reverse=True)}
+        items = sort.by({c.key: c for c in clips}, sort.by_newest('created_at'))
         if not items:
             return items, f'> No clips found from <{item.name}> channel'
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
@@ -118,7 +117,7 @@ class Content:
 
     async def _load_game_clips(self, game_id: str):
         clips = await self.fetch.game_clips(game_id, self.render)
-        items = {c.key: c for c in sorted(clips, key=lambda c: c.created_at, reverse=True)}
+        items = sort.by({c.key: c for c in clips}, sort.by_newest('created_at'))
         if not items:
             return items, '> No clips found'
         return items, f'> Showing ({len(items)}) clips'
@@ -128,7 +127,7 @@ class Content:
 
     async def _load_game_videos(self, game_id: str):
         clips = await self.fetch.game_videos(game_id, self.render)
-        items = {c.key: c for c in sorted(clips, key=lambda c: c.created_at, reverse=True)}
+        items = sort.by({c.key: c for c in clips}, sort.by_newest('created_at'))
         if not items:
             return items, '> No videos found'
         return items, f'> Showing ({len(items)}) videos'
@@ -171,7 +170,10 @@ class Content:
     async def local_channels(self):
         return await self._cached(self.local.channels.cache_key, self.local.channels.process, TTL_LONG)
 
-    async def local_games(self, games: Mapping[str, LocalGameFollowed | Game]) -> dict[str, Category]:
+    async def local_games(self):
+        return await self._cached(self.local.games.cache_key, self.local.games.process, TTL_LONG)
+
+    async def local_games_with_streams(self, games: Mapping[str, LocalGameFollowed | Game]) -> dict[str, Category]:
         """Followed games that are live, most viewers first."""
         sem = asyncio.Semaphore(5)
 
@@ -185,20 +187,7 @@ class Content:
             for g, streams in results
             if streams  # skip games with nobody live
         }
-        return dict(sorted(categories.items(), key=lambda kv: kv[1].total_viewers(), reverse=True))
-
-    async def local_games_old(self, games: dict[str, LocalGameFollowed | Game]):
-        return await self._cached(
-            self.local.games.cache_key,
-            lambda: self._load_local_games(games),
-            TTL_LONGER,
-        )
-
-    async def _load_local_games(self, games: dict[str, LocalGameFollowed | Game]) -> Mapping[str, Category]:
-        return await self.fetch.local_games_with_streams(
-            games=games.values(),
-            r=self.render,
-        )
+        return sort.by(categories, key=sort.by_category_viewers)
 
     def _schedule_events(
         self,
@@ -241,7 +230,7 @@ class Content:
             key=lambda _channel, segment: segment.title,
         )
 
-        return events, f'<{channel.broadcaster_name}> schedule'
+        return events, f'<{channel.broadcaster_name}> upcoming events'
 
     async def _load_upcoming_event(self, user_id: str, days: int = 30):
         return await self._cached(

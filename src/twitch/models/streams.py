@@ -14,7 +14,7 @@ from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import TITLE_MAX_LENGTH
 from twitch.models import Renderable
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 
 class FollowedStream(BaseModel, Renderable):
@@ -36,7 +36,10 @@ class FollowedStream(BaseModel, Renderable):
     user_name: str
     viewer_count: int
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
-    local: bool = False
+    local: bool = Field(default=False, exclude=True)
+    playable: bool = Field(default=True, exclude=True)
+    live: bool = Field(default=True, exclude=True)
+    followed: bool | None = Field(default=None, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.id, self.name))
@@ -46,20 +49,31 @@ class FollowedStream(BaseModel, Renderable):
         return self.user_name
 
     @property
-    def playable(self) -> bool:
-        return True
-
-    @property
-    def live(self) -> bool:
-        return True
+    def name_str(self) -> str:
+        return self._span(
+            self.name,
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.CYAN,
+        )
 
     @property
     def title_str(self) -> str:
+        title = fmt.short(self.title.strip() or 'Untitled stream', TITLE_MAX_LENGTH)
         return self._span(
-            fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
+            fmt.sanitize(title) if self.render.markup else title,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE.hex,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
+        )
+
+    @property
+    def mature_badge(self) -> str:
+        if not self.is_mature:
+            return ''
+        return self._span(
+            '[18+]',
+            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.DARK_RED,
+            size=PangoMarkup.Size.SMALL,
         )
 
     @property
@@ -67,20 +81,18 @@ class FollowedStream(BaseModel, Renderable):
         since = fmt.calculate_live_time(self.started_at)
         return self._span(
             f'({since})',
-            sub=True,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
-            size=PangoMarkup.Size.X_LARGE,
+            foreground=ColorName.LIGHT_GREY,
             style=PangoMarkup.FontStyle.ITALIC,
+            size=PangoMarkup.Size.SMALL,
+            alpha='45%',
         )
 
     @property
     def live_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
-            size=PangoMarkup.FontSize.LARGE,
+            foreground=ColorName.RED,
+            size=PangoMarkup.FontSize.MEDIUM,
         )
 
     @property
@@ -89,8 +101,8 @@ class FollowedStream(BaseModel, Renderable):
             fmt.number(self.viewer_count),
             size=PangoMarkup.FontSize.MEDIUM,
             weight=PangoMarkup.FontWeight.BOLD,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
+            font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
 
     @property
@@ -102,8 +114,7 @@ class FollowedStream(BaseModel, Renderable):
         game = fmt.sanitize(self.game_name) if self.render.markup else self.game_name
         return self._span(
             game,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
@@ -117,14 +128,13 @@ class FollowedStream(BaseModel, Renderable):
         return self.thumbnail_url.replace('{width}', str(width)).replace('{height}', str(height))
 
     def __str__(self) -> str:
-        user = self._span(
-            self.name,
-            weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
-            size=PangoMarkup.Size.LARGE,
+        parts = (
+            self.name_str,
+            self.live_icon,
+            self.viewers_fmt,
+            self.title_str,
+            self.live_since,
+            self.category,
+            self.mature_badge,
         )
-
-        output = f'{user} {self.live_icon} {self.viewers_fmt} '
-        output += f'{self.title_str} {self.live_since} {self.category}'
-        return output
+        return ' '.join(p for p in parts if p)

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
 
+from twitch import sort
 from twitch.decorator import astimeit
 from twitch.decorator import fake_delay
 from twitch.decorator import logme
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from twitch.api import TwitchApi
-    from twitch.options import RenderOpts
+    from twitch.opts import RenderOpts
 
 logger = logging.getLogger(__name__)
 
@@ -55,8 +56,7 @@ async def create_categories(streams_data: list[list[dict[str, Any]]], r: RenderO
         viewers = category.total_viewers_fmt()
         logger.info(f"game '{cat_name}' has {category.channels_live()} streams with {viewers} viewers")
         categories[cat_name] = category
-    categories_sorted = sorted(categories.items(), key=lambda x: x[1].total_viewers(), reverse=True)
-    return dict(categories_sorted)
+    return dict(sort.by(categories, sort.by_category_viewers))
 
 
 @logme('merging channels offline and streams')
@@ -82,7 +82,7 @@ class Fetcher:
             self.api.channels.streams(),
         )
 
-        streams = {s['user_name']: FollowedStream(**s, render=r) for s in sdata if 'type' in s}
+        streams = {s['user_name']: FollowedStream(**s, render=r, followed=True) for s in sdata if 'type' in s}
         self.online = len(streams)
 
         followed_channels = {c['broadcaster_name']: ChannelInfo(**c, render=r) for c in cdata if 'type' not in c}
@@ -92,13 +92,13 @@ class Fetcher:
 
         channels = merge_data(followed_channels, local_channels)
         items = merge_data(channels, streams)
-        return sort_items(items)
+        return sort.by(items, key=sort.combine(sort.by_live, sort.by_most('viewer_count')))
 
     @astimeit
     @spinner('Fetching streams...')
     @fake_delay(0.7)
     async def streams(self, r: RenderOpts) -> Iterable[FollowedStream]:
-        return (FollowedStream(**item, render=r) for item in await self.api.channels.streams())
+        return (FollowedStream(**item, render=r, followed=True) for item in await self.api.channels.streams())
 
     @astimeit
     @spinner('Fetching channels...')
@@ -205,7 +205,7 @@ class Fetcher:
         return await asyncio.gather(*task)
 
     @astimeit
-    @spinner("Fetching channel's schedule...")
+    @spinner('Fetching upcoming events...')
     @fake_delay(0.5)
     async def _upcoming_events(self) -> dict[str, ChannelSchedule] | None:
         broadcaster_ids = await self.api.channels.ids()
@@ -248,18 +248,10 @@ class Fetcher:
                 local=True,
             ).with_render(render=r)
 
-        return dict(
-            sorted(
-                updated.items(),
-                key=lambda item: (not item[1].live, item[1].name.casefold()),
-            )
+        return sort.by(
+            updated,
+            sort.combine(
+                sort.by_live,
+                sort.by_name,
+            ),
         )
-
-
-def _sort_key(item: Item) -> tuple[int, str]:
-    live = isinstance(item, (FollowedStream, LocalStreamFollowed))
-    return (not live, item.name.casefold())
-
-
-def sort_items(items: Mapping[str, Item]) -> dict[str, Item]:
-    return dict(sorted(items.items(), key=lambda kv: _sort_key(kv[1])))

@@ -20,7 +20,7 @@ from twitch.constants import LIVE_ICON
 from twitch.constants import SEPARATOR
 from twitch.fmt import time_until
 from twitch.models import Renderable
-from twitch.options import RenderOpts
+from twitch.opts import RenderOpts
 
 
 class FollowedChannelInfo(BaseModel, Renderable):
@@ -38,9 +38,9 @@ class FollowedChannelInfo(BaseModel, Renderable):
     content_classification_labels: list[str] | None = None
     is_branded_content: bool = False
     viewer_count: int = 0
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     @property
     def name(self) -> str:
@@ -62,8 +62,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
         )
         offline = self._span(
             'Offline',
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -85,8 +84,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -104,12 +102,16 @@ class FollowedChannel(BaseModel, Renderable):
     broadcaster_name: str
     followed_at: str
     viewer_count: int = 0
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.user_id, self.name))
+
+    @property
+    def name(self) -> str:
+        return str(self)
 
     @property
     def user_id(self) -> str:
@@ -120,15 +122,10 @@ class FollowedChannel(BaseModel, Renderable):
         return False
 
     @property
-    def name(self) -> str:
-        return str(self)
-
-    @property
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -163,16 +160,16 @@ class Channel(BaseModel, Renderable):
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
 
     @property
+    def name(self) -> str:
+        return self.display_name
+
+    @property
     def user_id(self) -> str:
         return self.id
 
     @property
     def local(self) -> bool:
         return False
-
-    @property
-    def name(self) -> str:
-        return self.display_name
 
     @property
     def playable(self) -> bool:
@@ -186,8 +183,7 @@ class Channel(BaseModel, Renderable):
     def offline_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.LARGE,
             alpha='50%',
         )
@@ -196,8 +192,7 @@ class Channel(BaseModel, Renderable):
     def offline_str(self) -> str:
         return self._span(
             'offline',
-            foreground=ColorName.GREY.hex,
-            fg_ansi=ColorName.GREY,
+            foreground=ColorName.GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='45%',
@@ -207,8 +202,7 @@ class Channel(BaseModel, Renderable):
     def online_icon(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.LARGE,
             alpha='100%',
         )
@@ -217,8 +211,7 @@ class Channel(BaseModel, Renderable):
     def online_str(self) -> str:
         return self._span(
             'online',
-            foreground=ColorName.RED.hex,
-            fg_ansi=ColorName.RED,
+            foreground=ColorName.RED,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
             alpha='100%',
@@ -233,13 +226,9 @@ class Channel(BaseModel, Renderable):
         return self.online_str if self.is_live else self.offline_str
 
     def category(self) -> str:
-        foreground = ColorName.YELLOW.hex if self.is_live else ColorName.GREY.hex
-        fg_ansi = ColorName.YELLOW if self.is_live else ColorName.WHITE
-
         return self._span(
             fmt.sanitize(self.game_name),
-            foreground=foreground,
-            fg_ansi=fg_ansi,
+            foreground=ColorName.YELLOW if self.is_live else ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
         )
@@ -251,7 +240,7 @@ class Channel(BaseModel, Renderable):
     def __str__(self) -> str:
         name = self._span(
             self.display_name,
-            fg_ansi=ColorName.GREEN if self.is_live else ColorName.WHITE,
+            foreground=ColorName.GREEN if self.is_live else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
         )
@@ -265,9 +254,10 @@ class ChannelInfo(BaseModel, Renderable):
     broadcaster_name: str
     broadcaster_login: str
     followed_at: str
-    live: bool = False
+    live: bool = Field(default=False, exclude=True)
     render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
-    playable: bool = False
+    playable: bool = Field(default=False, exclude=True)
+    followed: bool | None = Field(default=None, exclude=True)
 
     def __hash__(self) -> int:
         return hash((self.user_id, self.name))
@@ -288,8 +278,7 @@ class ChannelInfo(BaseModel, Renderable):
     def icon_off(self) -> str:
         return self._span(
             LIVE_ICON,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.SMALL,
             alpha='50%',
         )
@@ -300,8 +289,7 @@ class ChannelInfo(BaseModel, Renderable):
             'offline',
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.LIGHT_GREY.hex,
-            fg_ansi=ColorName.LIGHT_GREY,
+            foreground=ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.MEDIUM,
             alpha='85%',
         )
@@ -310,7 +298,7 @@ class ChannelInfo(BaseModel, Renderable):
         user = self._span(
             self.name,
             weight=PangoMarkup.Weight.BOLD,
-            fg_ansi=ColorName.WHITE,
+            foreground=ColorName.WHITE,
             size=PangoMarkup.Size.LARGE,
         )
         return f'{user} {self.icon_off} {self.offline}'
@@ -322,10 +310,18 @@ class ChannelSchedule(BaseModel):
     broadcaster_name: str
     segments: list[Segment] | None = None
 
+    @property
+    def name(self) -> str:
+        return self.broadcaster_name
+
 
 class Category(BaseModel):
     id: str
     name: str
+
+    @property
+    def name(self) -> str:
+        return self.name
 
 
 class Segment(BaseModel, Renderable):
@@ -342,6 +338,10 @@ class Segment(BaseModel, Renderable):
     name_width: int = Field(default=0, exclude=True)
     render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
 
+    @property
+    def name(self) -> str:
+        return self.title
+
     def with_broadcaster(self, name: str, width: int) -> Self:
         return self.model_copy(
             update={
@@ -357,15 +357,13 @@ class Segment(BaseModel, Renderable):
         schedule = self._span(
             _schedule_time(self.start_time, self.end_time),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.DARK_RED.hex,
-            fg_ansi=ColorName.DARK_RED,
+            foreground=ColorName.DARK_RED,
         )
 
         until = self._span(
             f'({time_until(self.start_time)})',
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.YELLOW.hex,
-            fg_ansi=ColorName.YELLOW,
+            foreground=ColorName.YELLOW,
         )
 
         title_str = self.title or 'Untitled stream'
@@ -379,8 +377,7 @@ class Segment(BaseModel, Renderable):
         name = self._span(
             f'{name_str:<{self.name_width}}',
             weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.CYAN.hex,
-            fg_ansi=ColorName.CYAN,
+            foreground=ColorName.CYAN,
         )
 
         parts = [name, schedule, until]
@@ -389,8 +386,7 @@ class Segment(BaseModel, Renderable):
             parts.append(
                 self._span(
                     '↻',
-                    foreground=ColorName.RED.hex,
-                    fg_ansi=ColorName.RED,
+                    foreground=ColorName.RED,
                     weight=PangoMarkup.Weight.BOLD,
                 )
             )
@@ -399,8 +395,7 @@ class Segment(BaseModel, Renderable):
             game_name = self.category.name
             game = self._span(
                 fmt.sanitize(game_name) if self.render.markup else game_name,
-                foreground=ColorName.YELLOW.hex,
-                fg_ansi=ColorName.YELLOW,
+                foreground=ColorName.YELLOW,
                 weight=PangoMarkup.Weight.BOLD,
                 size=PangoMarkup.Size.MEDIUM,
                 font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
@@ -413,8 +408,7 @@ class Segment(BaseModel, Renderable):
             parts.append(
                 self._span(
                     '[CANCELED]',
-                    foreground=ColorName.RED.hex,
-                    fg_ansi=ColorName.RED,
+                    foreground=ColorName.RED,
                     weight=PangoMarkup.Weight.BOLD,
                     font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
                 )

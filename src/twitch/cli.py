@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import twitch._exceptions as exc
 from twitch import auth
 from twitch import logger
+from twitch import opts
 from twitch import setup
 
 if TYPE_CHECKING:
@@ -28,8 +29,14 @@ async def amain(args: argparse.Namespace, menu: MenuInterface) -> int:
     if args.test:
         return await setup.test(t=twitch)
     if args.browse:
-        return await twitch.browse()
-    return await twitch.views.show_streams_and_channels()
+        result = await twitch.browse()
+    else:
+        result = await twitch.views.show_streams_and_channels()
+
+    if isinstance(result, opts.MenuNavigation):
+        return 0
+
+    return result
 
 
 def run() -> int:

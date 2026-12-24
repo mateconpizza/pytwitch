@@ -49,11 +49,22 @@ class App:
             action.Browse.ACCOUNT: self.account.view,
         }
         preprocessor = self.prompt.formatter(options)
-
+        selected_index = 0
         while True:
-            opt, keycode = self.prompt.select(options, preprocessor=preprocessor)
+            opt, keycode = self.prompt.select(
+                options,
+                preprocessor=preprocessor,
+                selected_index=selected_index,
+            )
             if opt is None:
                 return keycode
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
+
             if opt.action == action.Navigation.BACK:
                 return 0
 

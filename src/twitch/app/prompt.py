@@ -36,6 +36,7 @@ class Prompt:
         items: Mapping[str, T],
         mesg: str = '',
         preprocessor: Callable[[T], str] = str,
+        selected_index: int = 0,
     ) -> tuple[T | None, int]:
         if not items:
             log.warning('prompt.select called with empty items; mesg=%r', mesg)
@@ -56,6 +57,7 @@ class Prompt:
             markup=self.render.markup,
             ansi=self.render.ansi,
             preprocessor=preprocessor,
+            selected_index=selected_index,
         )
         selected, code = result
         log.debug('prompt.select returned code=%r selected=%r', code, selected)

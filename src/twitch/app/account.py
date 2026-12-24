@@ -111,6 +111,7 @@ class AccountMenu:
             action.Account.SHOW: self._show_details,
             action.Account.DISCONNECT: self._disconnect,
         }
+        selected_index = 0
 
         while True:
             options = self._options()
@@ -118,10 +119,17 @@ class AccountMenu:
                 options,
                 mesg=f'Twitch account <{self._current_login()}>',
                 preprocessor=self.prompt.formatter(options),
+                selected_index=selected_index,
             )
             if opt is None:
                 # ESC goes back, anything else quits
                 return action.Signal.BACK if keycode == UserCancel(1) else keycode
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
 
             match opt.action:
                 case action.Navigation.BACK:
@@ -141,14 +149,23 @@ class AccountMenu:
     async def _show_details(self) -> None:
         rows = await self.account_info_opts()
         mesg = '> Account details\n> Hit enter to copy'
+        selected_index = 0
+
         while True:
             selected, _ = self.prompt.menu.select(
                 items=list(rows.values()),
                 mesg=mesg,
                 preprocessor=self.prompt.formatter(rows),
+                selected_index=selected_index,
             )
             if selected is None:
                 return
+
+            selected_index = opts.index_of(
+                rows.values(),
+                selected,
+                default=selected_index,
+            )
 
             clipboard.copy(selected.description)
             mesg = f"> Account details\n> Copied '{selected.label}' to clipboard"

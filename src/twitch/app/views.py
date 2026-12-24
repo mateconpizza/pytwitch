@@ -167,6 +167,8 @@ class Views:
         if self.prompt.dev:
             handlers.update(self._get_dev_actions())
 
+        selected_index = 0
+
         while True:
             hidden = {action.Game.UNFOLLOW, action.Game.FOLLOW}
             is_followed = await self.content.local.games.is_followed(item.game_id)
@@ -181,10 +183,17 @@ class Views:
                 options,
                 mesg=f'> game <{item.game_name}> actions',
                 preprocessor=self.prompt.formatter(options),
+                selected_index=selected_index,
             )
 
             if opt is None or opt.action == action.Navigation.BACK:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
 
             if opt.action == action.Navigation.QUIT:
                 return action.Signal.QUIT
@@ -198,12 +207,23 @@ class Views:
 
     async def run(self, items, mesg: str, *, on_escape=None) -> action.Result:
         options = self.prompt.with_dev_opts(items)
+        selected_index = 0
 
         while True:
-            opt, keycode = self.prompt.select(options, mesg=mesg)
+            opt, keycode = self.prompt.select(
+                options,
+                mesg=mesg,
+                selected_index=selected_index,
+            )
 
             if opt is None and len(items) == 0:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
 
             if isinstance(opt, dev.DevOption):
                 dev.run(opt.action, self.prompt.menu, items)
@@ -240,6 +260,7 @@ class Views:
 
         mesg = f'> item <{item.name}> actions'
         hidden: set[action.Stream] = set()
+        selected_index = 0
 
         while True:
             options = {key: o for key, o in (await self._action_options(item)).items() if o.action not in hidden}
@@ -247,9 +268,16 @@ class Views:
                 options,
                 mesg=mesg,
                 preprocessor=self.prompt.formatter(options),
+                selected_index=selected_index,
             )
             if opt is None or opt.action == action.Navigation.BACK:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
 
             if opt.action is action.Navigation.QUIT:
                 return action.Signal.QUIT
@@ -287,14 +315,26 @@ class Views:
         return options
 
     async def _pick_and_play(self, items, mesg: str) -> action.Result:
+        selected_index = 0
+
         while True:
-            opt, keycode = self.prompt.select(items, mesg=mesg)
+            opt, keycode = self.prompt.select(
+                items,
+                mesg=mesg,
+                selected_index=selected_index,
+            )
 
             if keycode in (UserCancel(1), ActionAborted(130)):
                 return action.Signal.BACK
 
             if opt is None:
                 return keycode
+
+            selected_index = opts.index_of(
+                items.values(),
+                opt,
+                default=selected_index,
+            )
 
             if not getattr(opt, 'playable', False):
                 err = f"item='{opt.name}' is not playable"
@@ -358,11 +398,24 @@ class Views:
             )
 
         mesg = f'> item <{item.name}> information\n> Hit enter to copy'
+        selected_index = 0
+
         while True:
-            opt, _ = self.prompt.select(rows, mesg=mesg, preprocessor=self.prompt.formatter(rows))
+            opt, _ = self.prompt.select(
+                rows,
+                mesg=mesg,
+                preprocessor=self.prompt.formatter(rows),
+                selected_index=selected_index,
+            )
 
             if opt is None:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                rows.values(),
+                opt,
+                default=selected_index,
+            )
 
             clipboard.copy(opt.description)
             mesg = f"> item <{item.name}> information\n> Copied '{opt.label}' to clipboard"
@@ -379,12 +432,23 @@ class Views:
 
         items, mesg = await fetch()
         menu_items = self.prompt.with_dev_opts(items)
+        selected_index = 0
 
         while True:
-            opt, _keycode = self.prompt.select(menu_items, mesg)
+            opt, _keycode = self.prompt.select(
+                menu_items,
+                mesg,
+                selected_index=selected_index,
+            )
 
             if not opt:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                menu_items.values(),
+                opt,
+                default=selected_index,
+            )
 
             if isinstance(opt, dev.DevOption):
                 dev.run(opt.action, self.prompt.menu, items)
@@ -415,12 +479,23 @@ class Views:
     async def _browse_games(self, games: Mapping[str, Any], mesg: str) -> action.Result:
         """Let the user pick a game (or category) from `games` and open its menu."""
         options = self.prompt.with_dev_opts(games)
+        selected_index = 0
 
         while True:
-            game, _keycode = self.prompt.select(options, mesg=mesg)
+            game, _keycode = self.prompt.select(
+                options,
+                mesg=mesg,
+                selected_index=selected_index,
+            )
 
             if game is None:
                 return action.Signal.BACK
+
+            selected_index = opts.index_of(
+                options.values(),
+                game,
+                default=selected_index,
+            )
 
             if isinstance(game, dev.DevOption):
                 dev.run(game.action, self.prompt.menu, games)

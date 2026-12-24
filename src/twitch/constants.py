@@ -44,9 +44,12 @@ class Icons(StrEnum):
 HELP_TEXT = f"""\
 Simple tool menu for watching streams and videos from Twitch.
 
+usage: {__appname__} (-s | -b | --login | --logout) [options]
+
 arguments:
+  -s, --streams       show streams and channels
   -b, --browse        open Twitch browser menu
-  -m, --menu          select menu [rofi|dmenu|fzf] (default: rofi)
+  -m, --menu          select menu [rofi|dmenu|fzf|bemenu] (default: rofi)
   -a, --args ARGS     additional arguments passed to mpv
   -v, --verbose       increase verbosity (-v, -vv, or -vvv)
   -h, --help          show this help
@@ -60,7 +63,18 @@ options:
   --no-ansi           disable ANSI color codes (fzf)
 
 examples:
+  {__appname__} --streams
   {__appname__} --browse
   {__appname__} --menu fzf --browse
-  {__appname__} --args='--fullscreen'
-  {__appname__} --args='--fullscreen --volume=70'"""  # noqa: S608
+  {__appname__} --streams --args='--fullscreen'
+  {__appname__} --streams --args='--fullscreen --volume=70'"""  # noqa: S608
+
+
+COMMANDS = {
+    '-s',
+    '--streams',
+    '-b',
+    '--browse',
+    '--login',
+    '--logout',
+}

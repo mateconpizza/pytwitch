@@ -12,15 +12,14 @@ from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
-from twitch import fmt
 from twitch.api import TWITCH_API_BASE_URL
 from twitch.api import TWITCH_CHAT_BASE_URL
 from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import SEPARATOR
 from twitch.fmt import time_until
+from twitch.menu.opts import Render
 from twitch.models import Renderable
-from twitch.opts import RenderOpts
 
 
 class FollowedChannelInfo(BaseModel, Renderable):
@@ -39,7 +38,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     is_branded_content: bool = False
     viewer_count: int = 0
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
 
     @property
@@ -76,7 +75,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     @property
     def category(self) -> str:
         return self._span(
-            fmt.sanitize(self.game_name),
+            self.game_name,
             size=PangoMarkup.Size.LARGE,
         )
 
@@ -103,7 +102,7 @@ class FollowedChannel(BaseModel, Renderable):
     followed_at: str
     viewer_count: int = 0
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
@@ -157,7 +156,7 @@ class Channel(BaseModel, Renderable):
     tags: list[str]
     thumbnail_url: str
     title: str
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
 
     @property
     def name(self) -> str:
@@ -227,7 +226,7 @@ class Channel(BaseModel, Renderable):
 
     def category(self) -> str:
         return self._span(
-            fmt.sanitize(self.game_name),
+            self.game_name,
             foreground=ColorName.YELLOW if self.is_live else ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
@@ -255,7 +254,7 @@ class ChannelInfo(BaseModel, Renderable):
     broadcaster_login: str
     followed_at: str
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
     followed: bool | None = Field(default=None, exclude=True)
 
@@ -336,7 +335,7 @@ class Segment(BaseModel, Renderable):
     is_recurring: bool = False
     broadcaster_name: str = Field(default='', exclude=True)
     name_width: int = Field(default=0, exclude=True)
-    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
 
     @property
     def name(self) -> str:
@@ -350,7 +349,7 @@ class Segment(BaseModel, Renderable):
             }
         )
 
-    def with_render(self, render: RenderOpts) -> Self:
+    def with_render(self, render: Render) -> Self:
         return self.model_copy(update={'render': render})
 
     def __str__(self) -> str:
@@ -366,9 +365,8 @@ class Segment(BaseModel, Renderable):
             foreground=ColorName.YELLOW,
         )
 
-        title_str = self.title or 'Untitled stream'
         title = self._span(
-            fmt.sanitize(title_str) if self.render.markup else title_str,
+            self.title or 'Untitled stream',
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
         )
@@ -392,9 +390,8 @@ class Segment(BaseModel, Renderable):
             )
 
         if self.category:
-            game_name = self.category.name
             game = self._span(
-                fmt.sanitize(game_name) if self.render.markup else game_name,
+                self.category.name,
                 foreground=ColorName.YELLOW,
                 weight=PangoMarkup.Weight.BOLD,
                 size=PangoMarkup.Size.MEDIUM,

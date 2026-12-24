@@ -13,8 +13,8 @@ from twitch.api import TWITCH_CHAT_BASE_URL
 from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import TITLE_MAX_LENGTH
+from twitch.menu.opts import Render
 from twitch.models import Renderable
-from twitch.opts import RenderOpts
 
 
 class FollowedStream(BaseModel, Renderable):
@@ -35,7 +35,7 @@ class FollowedStream(BaseModel, Renderable):
     user_login: str
     user_name: str
     viewer_count: int
-    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     local: bool = Field(default=False, exclude=True)
     playable: bool = Field(default=True, exclude=True)
     live: bool = Field(default=True, exclude=True)
@@ -60,7 +60,7 @@ class FollowedStream(BaseModel, Renderable):
     def title_str(self) -> str:
         title = fmt.short(self.title.strip() or 'Untitled stream', TITLE_MAX_LENGTH)
         return self._span(
-            fmt.sanitize(title) if self.render.markup else title,
+            title,
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE,
         )
@@ -111,9 +111,8 @@ class FollowedStream(BaseModel, Renderable):
 
     @property
     def category(self) -> str:
-        game = fmt.sanitize(self.game_name) if self.render.markup else self.game_name
         return self._span(
-            game,
+            self.game_name,
             foreground=ColorName.YELLOW,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,

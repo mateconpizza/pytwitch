@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from twitch import opts
 from twitch.app.account import AccountMenu
 from twitch.app.actions import Actions
 from twitch.app.content import Content
 from twitch.app.prompt import Prompt
 from twitch.app.views import Views
+from twitch.menu import action
+from twitch.menu import opts
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -23,51 +24,53 @@ class App:
         fetcher: Fetcher,
         menu: MenuInterface,
         player_args: str,
-        render: opts.RenderOpts,
+        render: opts.Render,
         dev: bool = False,
     ) -> None:
         self.content = Content(fetcher, render)
         self.prompt = Prompt(menu, render, dev)
-        self.views = Views(self.content, self.prompt, Actions(self.content, player_args))
+        self.views = Views(self.content, self.prompt, Actions(self.content, menu, player_args))
         self.account = AccountMenu(self.content, self.prompt)
 
-    @property
-    def is_logged_in(self) -> bool:
-        return self.account.is_authenticated
-
-    def refresh(self) -> None:
-        self.content.cache.clear()
-
-    async def browse(self) -> int:
-        options = {
-            f'{o.action.value}:{i}' if o.is_separator else o.action.value: o for i, o in enumerate(opts.BROWSE_OPTIONS)
-        }
+    async def browse(self) -> action.Result:
+        options = {f'{o.action.value}:{i}' if o.is_separator else o.action.value: o for i, o in enumerate(opts.BROWSE)}
         views = self.views
         handlers = {
-            opts.BrowseAction.STREAMS: views.show_streams,
-            opts.BrowseAction.CHANNELS: views.show_channels,
-            opts.BrowseAction.GAMES: views.show_local_games_fast,
-            opts.BrowseAction.CHANNELS_AND_STREAMS: views.show_streams_and_channels_back,
-            opts.BrowseAction.UPCOMING_STREAMS: views.show_all_upcoming_events,
-            opts.BrowseAction.LOCAL_CHANNELS: views.show_local_channels,
-            opts.BrowseAction.TOP_STREAMS: views.show_top_streams,
-            opts.BrowseAction.TOP_GAMES: views.show_top_games,
-            opts.BrowseAction.QUERY_CHANNEL: views.show_by_channel_query,
-            opts.BrowseAction.QUERY_GAME: views.show_by_game_query,
-            opts.BrowseAction.ACCOUNT: self.account.show,
+            action.Browse.STREAMS: views.streams,
+            action.Browse.CHANNELS: views.channels,
+            action.Browse.GAMES: views.local_games_fast,
+            action.Browse.STREAMS_AND_LOCAL: views.all_streams,
+            action.Browse.UPCOMING_STREAMS: views.all_upcoming_events,
+            action.Browse.LOCAL_CHANNELS: views.local_channels,
+            action.Browse.TOP_STREAMS: views.top_streams,
+            action.Browse.TOP_GAMES: views.top_games,
+            action.Browse.QUERY_CHANNEL: views.by_channel_query,
+            action.Browse.QUERY_GAME: views.by_game_query,
+            action.Browse.ACCOUNT: self.account.view,
         }
         preprocessor = self.prompt.formatter(options)
-
+        selected_index = 0
         while True:
-            opt, keycode = self.prompt.select(options, preprocessor=preprocessor)
+            opt, keycode = self.prompt.select(
+                options,
+                preprocessor=preprocessor,
+                selected_index=selected_index,
+            )
             if opt is None:
                 return keycode
-            if opt.action == opts.NavigationAction.BACK:
+
+            selected_index = opts.index_of(
+                options.values(),
+                opt,
+                default=selected_index,
+            )
+
+            if opt.action == action.Navigation.BACK:
                 return 0
 
             if handler := handlers.get(opt.action):
                 result = await handler()
-                if result is opts.MenuNavigation.QUIT:
+                if result is action.Signal.QUIT:
                     return 0
-                if result is not opts.MenuNavigation.BACK:
+                if result is not action.Signal.BACK:
                     return result

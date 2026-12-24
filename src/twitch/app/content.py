@@ -22,10 +22,10 @@ if TYPE_CHECKING:
 
     from twitch.client import Fetcher
     from twitch.datatypes import TwitchData
+    from twitch.menu.opts import Render
     from twitch.models.category import Game
     from twitch.models.local import LocalGameFollowed
     from twitch.models.streams import FollowedStream
-    from twitch.opts import RenderOpts
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ async def _const(value):
 class Content:
     """Data access and caching"""
 
-    def __init__(self, fetcher: Fetcher, render: RenderOpts) -> None:
+    def __init__(self, fetcher: Fetcher, render: Render) -> None:
         self.fetch = fetcher
         self.render = render
         self.cache = AsyncTTLCache()
@@ -58,7 +58,7 @@ class Content:
         return await self._cached('followed-streams', self._load_streams, TTL_SHORT)
 
     async def _load_streams(self):
-        streams = await self.fetch.streams(self.render)
+        streams = await self.fetch.streams_followed(self.render)
         items = {s.user_name: s for s in streams}
         if not items:
             return items, '> No streams online found'
@@ -82,7 +82,7 @@ class Content:
         return str(user_id) in {str(c.broadcaster_id) for c in channels.values()}
 
     async def _load_channels(self) -> TwitchData:
-        items = {c.broadcaster_name: c for c in await self.fetch.channels()}
+        items = {c.broadcaster_name: c for c in await self.fetch.channels_followed()}
         if not items:
             return items, '> No channels found'
         return sort.by(items, key=sort.by_name), f'> Showing ({len(items)}) channels'

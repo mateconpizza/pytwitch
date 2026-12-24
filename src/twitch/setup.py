@@ -4,13 +4,14 @@ from __future__ import annotations
 import argparse
 import functools
 import logging
+import os
 import shlex
 from typing import TYPE_CHECKING
 from typing import Any
 
 from pyselector import Menu
+from pyselector import colors
 
-from twitch import opts
 from twitch.api import TwitchApi
 from twitch.api_test import APITest
 from twitch.app import App
@@ -19,6 +20,7 @@ from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
 from twitch.decorator import spinner
+from twitch.menu import opts
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -35,7 +37,7 @@ def args() -> argparse.Namespace:
     opts_group.add_argument('--no-ansi', action='store_false')
 
     # options
-    parser.add_argument('-m', '--menu', choices=['rofi', 'dmenu', 'fzf'], default='rofi')
+    parser.add_argument('-m', '--menu', choices=sorted(Menu.registered()), default='rofi')
     parser.add_argument('-e', '--env', type=str)
     parser.add_argument('--login', action='store_true')
     parser.add_argument('--logout', action='store_true')
@@ -47,6 +49,12 @@ def args() -> argparse.Namespace:
         metavar='ARGS',
         help='additional arguments passed to the selected player',
     )
+    parser.add_argument(
+        '--color',
+        choices=('always', 'never'),
+        default='never' if os.getenv('NO_COLOR') else 'always',
+        help='colorize menu entries (default: %(default)s)',
+    )
     parser.add_argument('-b', '--browse', action='store_true')
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
@@ -55,12 +63,7 @@ def args() -> argparse.Namespace:
     parser.add_argument('--width', type=str, default='85%')
     parser.add_argument('--dev', action='store_true')
 
-    args = parser.parse_args()
-    if args.menu in ['fzf', 'dmenu']:
-        args.no_markup = False
-    if args.menu in ['dmenu', 'rofi']:
-        args.no_ansi = False
-    return args
+    return parser.parse_args()
 
 
 def menu(args: argparse.Namespace) -> MenuInterface:
@@ -85,7 +88,6 @@ def menu(args: argparse.Namespace) -> MenuInterface:
         width=w,
         height=h,
     )
-    opts.menu_interface = menu
     return menu
 
 
@@ -109,8 +111,7 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         menu=menu,
         player_args=args.args,
         dev=args.dev,
-        render=opts.RenderOpts(
-            markup=args.no_markup,
-            ansi=args.no_ansi,
+        render=opts.Render(
+            mode=menu.color_mode if args.color == 'always' else colors.ColorMode.NONE,
         ),
     )

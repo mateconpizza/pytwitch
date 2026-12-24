@@ -6,10 +6,8 @@ from typing import TYPE_CHECKING
 from typing import TypeVar
 
 from twitch._exceptions import ChannelOfflineError
-from twitch.opts import Dev
-from twitch.opts import DevAction
-from twitch.opts import MenuNavigation
-from twitch.opts import MenuResult
+from twitch.menu import action
+from twitch.menu import dev
 from twitch.player import Player
 from twitch.player import play_stream
 
@@ -24,11 +22,12 @@ T = TypeVar('T')
 class Actions:
     """Things done with a selected item."""
 
-    def __init__(self, content: Content, player_args: str) -> None:
+    def __init__(self, content: Content, menu: dev.Menu, player_args: str) -> None:
         self.content = content
+        self.menu = menu
         self.player_args = player_args
 
-    async def play(self, item) -> MenuResult:
+    async def play(self, item) -> action.Result:
         log.debug(
             'Playing stream item=%r url=%r player=%s extra_args=%r',
             getattr(item, 'name', item),
@@ -37,54 +36,54 @@ class Actions:
             self.player_args,
         )
         play_stream(item.url, Player.MPV, extra_args=self.player_args)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def open_chat(self, item) -> MenuResult:
+    async def open_chat(self, item) -> action.Result:
         if not item.live:
             err = f'item {item.name!s} must be online'
             raise ChannelOfflineError(err)
         log.debug(f'opening chat for {item.name}')
         webbrowser.open_new_tab(item.chat)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def open_channel(self, item) -> MenuResult:
+    async def open_channel(self, item) -> action.Result:
         webbrowser.open_new_tab(item.url)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def follow_channel(self, item) -> MenuResult:
+    async def follow_channel(self, item) -> action.Result:
         await self.content.local.channels.follow(item)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def unfollow_channel(self, item) -> MenuResult:
+    async def unfollow_channel(self, item) -> action.Result:
         self.content.local.channels.unfollow(item.user_id)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def follow_game(self, item) -> MenuResult:
+    async def follow_game(self, item) -> action.Result:
         self.content.local.games.follow(item)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def unfollow_game(self, game_id: str) -> MenuResult:
+    async def unfollow_game(self, game_id: str) -> action.Result:
         self.content.local.games.unfollow(game_id)
-        return MenuNavigation.BACK
+        return action.Signal.BACK
 
-    async def print_item(self, item) -> MenuResult:
-        Dev.run(DevAction.PRINT_JSON, {item.name: item})
-        return MenuNavigation.BACK
+    async def print_item(self, item) -> action.Result:
+        dev.run(dev.Development.PRINT_JSON, self.menu, {item.name: item})
+        return action.Signal.BACK
 
-    async def print_type(self, item) -> MenuResult:
-        Dev.run(DevAction.PRINT_TYPE, {item.name: item})
-        return MenuNavigation.BACK
+    async def print_type(self, item) -> action.Result:
+        dev.run(dev.Development.PRINT_TYPE, self.menu, {item.name: item})
+        return action.Signal.BACK
 
-    async def save_as_json(self, item) -> MenuResult:
-        Dev.run(DevAction.SAVE_JSON, {item.name: item})
-        return MenuNavigation.BACK
+    async def save_as_json(self, item) -> action.Result:
+        dev.run(dev.Development.SAVE_JSON, self.menu, {item.name: item})
+        return action.Signal.BACK
 
-    async def save_as_json_with_date(self, item) -> MenuResult:
-        Dev.run(DevAction.SAVE_JSON_DATE, {item.name: item})
-        return MenuNavigation.BACK
+    async def save_as_json_with_date(self, item) -> action.Result:
+        dev.run(dev.Development.SAVE_JSON_DATE, self.menu, {item.name: item})
+        return action.Signal.BACK
 
-    async def set_reminder(self, item) -> MenuResult:
+    async def set_reminder(self, item) -> action.Result:
         raise NotImplementedError
 
-    async def remove_reminder(self, item) -> MenuResult:
+    async def remove_reminder(self, item) -> action.Result:
         raise NotImplementedError

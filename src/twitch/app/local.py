@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
     from twitch.cache import AsyncTTLCache
     from twitch.client import Fetcher
+    from twitch.menu.opts import Render
     from twitch.models.category import Game
-    from twitch.opts import RenderOpts
 
 log = logging.getLogger(__name__)
 
@@ -39,15 +39,15 @@ class DatabaseStore(ABC, Generic[T]):
     table: db.Table
     cache_name: str
 
-    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: RenderOpts) -> None:
+    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: Render) -> None:
         self.fetch = fetcher
         self.cache = cache
         self.render = render
         self._cache_keys: set[Hashable] = {self.cache_key}
 
     @property
-    def cache_key(self) -> tuple[str, bool, bool]:
-        return (self.cache_name, self.render.markup, self.render.ansi)
+    def cache_key(self) -> tuple[str, bool]:
+        return (self.cache_name, self.render.color)
 
     def register_key(self, key: Hashable) -> Hashable:
         self._cache_keys.add(key)
@@ -187,6 +187,6 @@ class ChannelsStore(DatabaseStore[LocalFollowedChannel]):
 class Local:
     """Local data access"""
 
-    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: RenderOpts) -> None:
+    def __init__(self, fetcher: Fetcher, cache: AsyncTTLCache, render: Render) -> None:
         self.games = GamesStore(fetcher, cache, render)
         self.channels = ChannelsStore(fetcher, cache, render)

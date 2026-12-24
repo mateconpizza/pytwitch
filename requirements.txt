@@ -250,9 +250,9 @@ pydantic-core==2.50.5 \
     --hash=sha256:fa66340c6d3e08a276803812e7665312dfc75dd24eedfa8e09f18a0f8e3e0e8f \
     --hash=sha256:feb8c87dbc4684777ddafbf37c922d9e2748272ba61e362ebf85db73ebda6234
     # via pydantic
-pyselector==0.0.50 \
-    --hash=sha256:3362f53bab8c4e1d9dc1320f12627658cefea5c91428587f67e7a7f31abfae56 \
-    --hash=sha256:f48c9a267ccf0b8beddbcedffc860876eb25816b6109232c8b4f7b704526331e
+pyselector==0.0.51 \
+    --hash=sha256:826ba2e62930338c02d2e7ea41a31f2595b8eeba31f6cc582cb3898e7ffed5a4 \
+    --hash=sha256:a33dd22dfa9dc90c952900aa315e1009662d0d4abca53a3ed47e8203d3656446
     # via pytwitch-cli
 python-dotenv==1.2.1 \
     --hash=sha256:42667e897e16ab0d66954af0e60a9caa94f0fd4ecf3aaf6d2d260eec1aa36ad6 \

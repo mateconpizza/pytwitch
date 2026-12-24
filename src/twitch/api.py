@@ -145,21 +145,25 @@ class Content:
     def __init__(self, api: API) -> None:
         self.api = api
 
-    async def get_user_clips(self, user_id: str) -> list[dict[str, Any]]:
+    async def get_user_clips(self, user_id: str, *, max_items: int = MAX_ITEMS_PER_REQUEST) -> list[dict[str, Any]]:
         """Gets one or more video clips that were captured from streams."""
-        return await self._get_clips({'broadcaster_id': user_id, 'is_featured': True}, 'user_id', user_id)
+        return await self._get_clips(
+            {'broadcaster_id': user_id, 'is_featured': True}, 'user_id', user_id, max_items=max_items
+        )
 
-    async def get_game_clips(self, game_id: str) -> list[dict[str, Any]]:
+    async def get_game_clips(self, game_id: str, *, max_items: int = MAX_ITEMS_PER_REQUEST) -> list[dict[str, Any]]:
         """Gets one or more video clips that were captured from streams."""
-        return await self._get_clips({'game_id': game_id}, 'game_id', game_id)
+        return await self._get_clips({'game_id': game_id}, 'game_id', game_id, max_items=max_items)
 
-    async def _get_clips(self, params: dict[str, Any], source: str, source_id: str) -> list[dict[str, Any]]:
+    async def _get_clips(
+        self, params: dict[str, Any], source: str, source_id: str, max_items: int
+    ) -> list[dict[str, Any]]:
         # https://dev.twitch.tv/docs/api/reference#get-clips
         endpoint = httpx.URL('clips')
         response = await self.api.request_get(
             endpoint,
             params,
-            max_items=MAX_ITEMS_PER_REQUEST,
+            max_items=max_items,
         )
         data = response['data']
         log.info("got %s='%s' clips len='%s'", source, source_id, len(data))

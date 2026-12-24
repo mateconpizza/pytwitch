@@ -51,12 +51,10 @@ class _HasRender(Protocol):
 class Renderable:
     def _span(self, text: str, **attrs: Any) -> str:
         render = cast('_HasRender', self).render
-
         return str(
             PangoSpan(
                 text,
-                markup=render.markup,
-                ansi=render.ansi,
+                mode=render.mode,
                 **attrs,
             )
         )

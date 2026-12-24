@@ -54,7 +54,7 @@ class FollowedContentClip(BaseModel, Renderable):
     @property
     def title_fmt(self) -> str:
         return self._span(
-            fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
+            fmt.short(self.title, TITLE_MAX_LENGTH),
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE,
             weight=PangoMarkup.Weight.BOLD,
@@ -183,7 +183,7 @@ class FollowedContentVideo(BaseModel, Renderable):
     @property
     def title_fmt(self) -> str:
         return self._span(
-            fmt.sanitize(fmt.short(self.title, TITLE_MAX_LENGTH)),
+            fmt.short(self.title, TITLE_MAX_LENGTH),
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE,
             weight=PangoMarkup.Weight.BOLD,

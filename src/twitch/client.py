@@ -158,7 +158,7 @@ class Fetcher:
     @fake_delay(0.5)
     async def channels_by_query(self, query: str, r: Render, live_only: bool = True) -> list[channels.Channel]:
         data = await self.api.content.search_channels(query, live_only=live_only)
-        return [channels.Channel(**item) for item in data if item['game_name']]
+        return [channels.Channel(**item, render=r) for item in data if item['game_name']]
 
     @astimeit
     @spinner('Fetching top streams...')

@@ -60,7 +60,7 @@ class FollowedStream(BaseModel, Renderable):
     def title_str(self) -> str:
         title = fmt.short(self.title.strip() or 'Untitled stream', TITLE_MAX_LENGTH)
         return self._span(
-            fmt.sanitize(title) if self.render.markup else title,
+            title,
             size=PangoMarkup.Size.MEDIUM,
             foreground=ColorName.WHITE,
         )
@@ -111,9 +111,8 @@ class FollowedStream(BaseModel, Renderable):
 
     @property
     def category(self) -> str:
-        game = fmt.sanitize(self.game_name) if self.render.markup else self.game_name
         return self._span(
-            game,
+            self.game_name,
             foreground=ColorName.YELLOW,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,

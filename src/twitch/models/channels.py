@@ -12,7 +12,6 @@ from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
-from twitch import fmt
 from twitch.api import TWITCH_API_BASE_URL
 from twitch.api import TWITCH_CHAT_BASE_URL
 from twitch.api import TWITCH_STREAM_BASE_URL
@@ -76,7 +75,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     @property
     def category(self) -> str:
         return self._span(
-            fmt.sanitize(self.game_name),
+            self.game_name,
             size=PangoMarkup.Size.LARGE,
         )
 
@@ -227,7 +226,7 @@ class Channel(BaseModel, Renderable):
 
     def category(self) -> str:
         return self._span(
-            fmt.sanitize(self.game_name),
+            self.game_name,
             foreground=ColorName.YELLOW if self.is_live else ColorName.LIGHT_GREY,
             size=PangoMarkup.Size.X_LARGE,
             sub=True,
@@ -366,9 +365,8 @@ class Segment(BaseModel, Renderable):
             foreground=ColorName.YELLOW,
         )
 
-        title_str = self.title or 'Untitled stream'
         title = self._span(
-            fmt.sanitize(title_str) if self.render.markup else title_str,
+            self.title or 'Untitled stream',
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
         )
@@ -392,9 +390,8 @@ class Segment(BaseModel, Renderable):
             )
 
         if self.category:
-            game_name = self.category.name
             game = self._span(
-                fmt.sanitize(game_name) if self.render.markup else game_name,
+                self.category.name,
                 foreground=ColorName.YELLOW,
                 weight=PangoMarkup.Weight.BOLD,
                 size=PangoMarkup.Size.MEDIUM,

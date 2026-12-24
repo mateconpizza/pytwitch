@@ -29,15 +29,13 @@ T = TypeVar('T')
 LINE_SEP = constants.Icons.LIGHT_HORIZONTAL
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Render:
-    markup: bool = False
-    ansi: bool = False
+    mode: colors.ColorMode = colors.ColorMode.NONE
 
-    def __post_init__(self) -> None:
-        if self.markup and self.ansi:
-            err = 'markup and ansi are mutually exclusive'
-            raise ValueError(err)
+    @property
+    def color(self) -> bool:
+        return self.mode != colors.ColorMode.NONE
 
 
 @dataclass(slots=True)
@@ -289,7 +287,6 @@ def format_option(opt: Option, *, render: Render, padding: int = 8, desc_width: 
 
     label = option._span(
         label_text,
-        # weight=PangoMarkup.Weight.BOLD,
         foreground=opt.label_color,
     )
     description = option._span(

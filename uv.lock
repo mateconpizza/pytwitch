@@ -497,15 +497,15 @@ wheels = [
 
 [[package]]
 name = "pyselector"
-version = "0.0.53"
+version = "0.0.54"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pillow" },
     { name = "python-xlib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/41/c2/5b292ebaa4a66d85ba448ee2b036cb0ee9313790f1bbf210c68c5fcdb53e/pyselector-0.0.53.tar.gz", hash = "sha256:ee73047fa3f56b3802353dc3732ea9f08379577aa7e0cf09aafdb4a633aa26f3", size = 159438, upload-time = "2026-12-23T01:20:24.126Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/a3/2c8f6dc6db34d66edc936d63d934a7d3df995ece8f2bd91d9cb8df57a547/pyselector-0.0.54.tar.gz", hash = "sha256:869bbbf37eeef89d3067ce952215e15d03fd1f85b1903cbf5ae92d8692a3be56", size = 165559, upload-time = "2026-12-24T14:13:02.093Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/ea/737b0849e3619dea3cd03b0a2bb944e1768cd4b28ecffc80a5432e959166/pyselector-0.0.53-py3-none-any.whl", hash = "sha256:a881f5b4a4cfaaa218121a19410ffd010ee9e79e29904f838c233dea28fc1312", size = 20250, upload-time = "2026-12-23T01:20:21.872Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/fb/c0fbfd19f0203f3bb565bbea36722978f3f5ddda73a772cf0a3a90e0f5c5/pyselector-0.0.54-py3-none-any.whl", hash = "sha256:342db567a42b70226a62bdf684f6f2fd04b2fed8658fcd2dd3237c064e5dd0d5", size = 29802, upload-time = "2026-12-24T14:13:00.522Z" },
 ]
 
 [[package]]
@@ -569,7 +569,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1,<0.29" },
     { name = "pydantic", specifier = ">=2.8,<3" },
-    { name = "pyselector", specifier = ">=0.0.53" },
+    { name = "pyselector", specifier = ">=0.0.54" },
     { name = "python-dotenv" },
     { name = "tenacity", specifier = "==8.4.2" },
 ]

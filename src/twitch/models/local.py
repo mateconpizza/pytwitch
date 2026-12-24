@@ -10,7 +10,6 @@ from pydantic import Field
 from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
-import twitch.fmt
 from twitch import fmt
 from twitch.constants import LIVE_ICON_LOCAL
 from twitch.constants import Icons
@@ -110,7 +109,7 @@ class LocalGameFollowed(Game):
     @property
     def name_str(self) -> str:
         return self._span(
-            fmt.sanitize(self.name),
+            self.name,
             foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
@@ -120,7 +119,7 @@ class LocalGameFollowed(Game):
         if not self.followed_at:
             return self.name_str
 
-        formatted_date = fmt.sanitize(twitch.fmt.date(self.followed_at))
+        formatted_date = fmt.date(self.followed_at)
         sep = self._span(
             Icons.SEPARATOR,
             foreground=ColorName.LIGHT_GREY,

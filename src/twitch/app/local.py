@@ -46,8 +46,8 @@ class DatabaseStore(ABC, Generic[T]):
         self._cache_keys: set[Hashable] = {self.cache_key}
 
     @property
-    def cache_key(self) -> tuple[str, bool, bool]:
-        return (self.cache_name, self.render.markup, self.render.ansi)
+    def cache_key(self) -> tuple[str, bool]:
+        return (self.cache_name, self.render.color)
 
     def register_key(self, key: Hashable) -> Hashable:
         self._cache_keys.add(key)

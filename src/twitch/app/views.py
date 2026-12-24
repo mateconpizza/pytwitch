@@ -47,12 +47,6 @@ INFO_LABELS = {
     'viewer_count': 'Viewers',
 }
 
-# display-only changes, applied without touching the cached item
-INFO_TRANSFORMS: dict[str, Callable[[str], str]] = {
-    'title': fmt.sanitize,
-    'language': str.upper,
-}
-
 
 def _info_row(label: str, description: str) -> opts.Option:
     return opts.Option(action=action.Stream.INFO, label=label, description=description)
@@ -385,7 +379,7 @@ class Views:
 
         # sanitize for display without modifying the cached item
         if 'title' in rows:
-            rows['title'] = replace(rows['title'], description=fmt.sanitize(item.title))
+            rows['title'] = replace(rows['title'], description=item.title)
 
         if 'language' in rows:
             rows['language'] = replace(rows['language'], description=item.language.upper())

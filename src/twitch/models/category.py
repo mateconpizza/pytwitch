@@ -91,7 +91,7 @@ class Category(BaseModel, Renderable):
     @property
     def name_fmt(self) -> str:
         return self._span(
-            fmt.sanitize(self.name),
+            self.name,
             foreground=ColorName.CYAN,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.LARGE,
@@ -119,7 +119,7 @@ class Game(BaseModel, Renderable):
     @property
     def name_str(self) -> str:
         return self._span(
-            fmt.sanitize(self.name),
+            self.name,
             weight=PangoMarkup.Weight.BOLD,
             size=PangoMarkup.Size.MEDIUM,
         )

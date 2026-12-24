@@ -44,18 +44,16 @@ class Prompt:
             return None, ActionAborted(130)
 
         log.debug(
-            'prompt.select menu=%s count=%d markup=%s ansi=%s mesg=%r',
+            'prompt.select menu=%s count=%d color_mode=%s mesg=%r',
             getattr(self.menu, 'name', type(self.menu).__name__),
             len(items),
-            self.render.markup,
-            self.render.ansi,
+            self.render.mode,
             mesg,
         )
         result = self.menu.select(
             items=list(items.values()),
             mesg=mesg,
-            markup=self.render.markup,
-            ansi=self.render.ansi,
+            markup=self.render.color,
             preprocessor=preprocessor,
             selected_index=selected_index,
         )

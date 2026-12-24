@@ -14,10 +14,10 @@ import twitch.fmt
 from twitch import fmt
 from twitch.constants import LIVE_ICON_LOCAL
 from twitch.constants import Icons
+from twitch.menu.opts import Render
 from twitch.models import Renderable
 from twitch.models.category import Game
 from twitch.models.streams import FollowedStream
-from twitch.opts import RenderOpts
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ class LocalFollowedChannel(BaseModel, Renderable):
     broadcaster_login: str
     broadcaster_name: str
     followed_at: str
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     live: bool = Field(default=False, exclude=True)
     playable: bool = Field(default=False, exclude=True)
     followed: bool | None = Field(default=None, exclude=True)
@@ -88,7 +88,7 @@ class LocalStreamFollowed(FollowedStream):
             size=PangoMarkup.Size.LARGE if self.live else PangoMarkup.Size.SMALL,
         )
 
-    def with_render(self, render: RenderOpts) -> Self:
+    def with_render(self, render: Render) -> Self:
         return self.model_copy(update={'render': render})
 
     def __str__(self) -> str:

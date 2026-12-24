@@ -13,8 +13,8 @@ from twitch.api import TWITCH_CHAT_BASE_URL
 from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import TITLE_MAX_LENGTH
+from twitch.menu.opts import Render
 from twitch.models import Renderable
-from twitch.opts import RenderOpts
 
 
 class FollowedStream(BaseModel, Renderable):
@@ -35,7 +35,7 @@ class FollowedStream(BaseModel, Renderable):
     user_login: str
     user_name: str
     viewer_count: int
-    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     local: bool = Field(default=False, exclude=True)
     playable: bool = Field(default=True, exclude=True)
     live: bool = Field(default=True, exclude=True)

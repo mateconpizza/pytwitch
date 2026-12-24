@@ -13,10 +13,10 @@ from pyselector.markup import PangoMarkup
 
 from twitch import fmt
 from twitch.constants import LIVE_ICON
+from twitch.menu.opts import Render
 from twitch.models import Renderable
 from twitch.models.channels import FollowedChannelInfo  # noqa: TC001
 from twitch.models.streams import FollowedStream  # noqa: TC001
-from twitch.opts import RenderOpts
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +31,7 @@ class Category(BaseModel, Renderable):
     id: str
     name: str
     channels: Mapping[str, FollowedStream | FollowedChannelInfo]
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
@@ -114,7 +114,7 @@ class Game(BaseModel, Renderable):
     name: str
     box_art_url: str
     igdb_id: str | None = None
-    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
 
     @property
     def name_str(self) -> str:

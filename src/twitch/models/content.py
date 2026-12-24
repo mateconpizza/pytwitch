@@ -11,8 +11,8 @@ from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
 from twitch import fmt
-from twitch import opts
 from twitch.constants import TITLE_MAX_LENGTH
+from twitch.menu import opts
 from twitch.models import Renderable
 
 
@@ -36,7 +36,7 @@ class FollowedContentClip(BaseModel, Renderable):
     view_count: int
     vod_offset: int | None
     is_featured: bool = False
-    render: opts.RenderOpts = Field(default_factory=opts.RenderOpts, exclude=True)
+    render: opts.Render = Field(default_factory=opts.Render, exclude=True)
     playable: bool = Field(default=True, exclude=True)
 
     @property
@@ -169,7 +169,7 @@ class FollowedContentVideo(BaseModel, Renderable):
     duration: str
     description: str
     created_at: str
-    render: opts.RenderOpts = Field(default_factory=opts.RenderOpts, exclude=True)
+    render: opts.Render = Field(default_factory=opts.Render, exclude=True)
     playable: bool = Field(default=True, exclude=True)
 
     @property

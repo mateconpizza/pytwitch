@@ -10,7 +10,6 @@ from typing import Any
 
 from pyselector import Menu
 
-from twitch import opts
 from twitch.api import TwitchApi
 from twitch.api_test import APITest
 from twitch.app import App
@@ -19,6 +18,7 @@ from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
 from twitch.decorator import spinner
+from twitch.menu import opts
 
 if TYPE_CHECKING:
     from pyselector.interfaces import MenuInterface
@@ -85,7 +85,6 @@ def menu(args: argparse.Namespace) -> MenuInterface:
         width=w,
         height=h,
     )
-    opts.menu_interface = menu
     return menu
 
 
@@ -109,7 +108,7 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
         menu=menu,
         player_args=args.args,
         dev=args.dev,
-        render=opts.RenderOpts(
+        render=opts.Render(
             markup=args.no_markup,
             ansi=args.no_ansi,
         ),

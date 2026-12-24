@@ -7,11 +7,12 @@ from pyselector.colors import ColorName
 from twitch import auth
 from twitch import clipboard
 from twitch import db
-from twitch import opts
 from twitch._exceptions import AuthError
 from twitch.auth import build_account_info
 from twitch.cache import TTL_LONG
 from twitch.constants import UserCancel
+from twitch.menu import action
+from twitch.menu import opts
 
 if TYPE_CHECKING:
     from twitch.app.content import Content
@@ -48,27 +49,25 @@ class AccountMenu:
     def _options(self) -> dict:
         hidden = set()
         if not self.is_authenticated:
-            hidden |= {opts.AccountAction.DISCONNECT, opts.AccountAction.SHOW}
+            hidden |= {action.Account.DISCONNECT, action.Account.SHOW}
 
         with db.connect(db.PATH) as cur:
             if len(db.list_accounts(cur)) < MIN_ACCOUNTS_FOR_SWITCH:
-                hidden.add(opts.AccountAction.SWITCH)
-            return {o.action.value: o for o in opts.ACCOUNT_OPTIONS if o.action not in hidden}
+                hidden.add(action.Account.SWITCH)
+            return {o.action.value: o for o in opts.ACCOUNT if o.action not in hidden}
 
     async def _switch(self) -> None:
         with db.connect(db.PATH) as cur:
             active = db.active_id(cur)
             rows = {
-                uid: opts.MenuOption(
-                    action=opts.AccountAction.SWITCH,
+                uid: opts.Option(
+                    action=action.Account.SWITCH,
                     label=login,
                     description='current account',
                     label_color=ColorName.GREEN,
                 )
                 if uid == active
-                else opts.MenuOption(
-                    action=opts.AccountAction.SWITCH, label=login, description='switch to this account'
-                )
+                else opts.Option(action=action.Account.SWITCH, label=login, description='switch to this account')
                 for uid, login in db.list_accounts(cur)
             }
 
@@ -105,12 +104,12 @@ class AccountMenu:
             uid = db.active_id(cur)
             return next((login for acc_id, login in db.list_accounts(cur) if acc_id == uid), None)
 
-    async def show(self) -> opts.MenuResult:
+    async def view(self) -> action.Result:
         handlers = {
-            opts.AccountAction.CONNECT: self._connect,
-            opts.AccountAction.SWITCH: self._switch,
-            opts.AccountAction.SHOW: self._show_details,
-            opts.AccountAction.DISCONNECT: self._disconnect,
+            action.Account.CONNECT: self._connect,
+            action.Account.SWITCH: self._switch,
+            action.Account.SHOW: self._show_details,
+            action.Account.DISCONNECT: self._disconnect,
         }
 
         while True:
@@ -122,12 +121,13 @@ class AccountMenu:
             )
             if opt is None:
                 # ESC goes back, anything else quits
-                return opts.MenuNavigation.BACK if keycode == UserCancel(1) else keycode
-            if opt.action == opts.NavigationAction.BACK:
-                return opts.MenuNavigation.BACK
+                return action.Signal.BACK if keycode == UserCancel(1) else keycode
 
-            if opt.action == opts.NavigationAction.QUIT:
-                return opts.MenuNavigation.QUIT
+            match opt.action:
+                case action.Navigation.BACK:
+                    return action.Signal.BACK
+                case action.Navigation.QUIT:
+                    return action.Signal.QUIT
 
             if handler := handlers.get(opt.action):
                 result = await handler()
@@ -162,11 +162,11 @@ class AccountMenu:
         await self._reload()
         return None
 
-    async def account_info_opts(self) -> dict[str, opts.MenuOption]:
+    async def account_info_opts(self) -> dict[str, opts.Option]:
         acc = build_account_info(await self.info())
         return opts.model_to_menu_opts(
             acc,
-            action=opts.AccountAction.SHOW,
+            action=action.Account.SHOW,
             labels={
                 'id': 'UserID',
                 'account': 'Account',

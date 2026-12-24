@@ -19,8 +19,8 @@ from twitch.api import TWITCH_STREAM_BASE_URL
 from twitch.constants import LIVE_ICON
 from twitch.constants import SEPARATOR
 from twitch.fmt import time_until
+from twitch.menu.opts import Render
 from twitch.models import Renderable
-from twitch.opts import RenderOpts
 
 
 class FollowedChannelInfo(BaseModel, Renderable):
@@ -39,7 +39,7 @@ class FollowedChannelInfo(BaseModel, Renderable):
     is_branded_content: bool = False
     viewer_count: int = 0
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
 
     @property
@@ -103,7 +103,7 @@ class FollowedChannel(BaseModel, Renderable):
     followed_at: str
     viewer_count: int = 0
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
 
     def __hash__(self) -> int:
@@ -157,7 +157,7 @@ class Channel(BaseModel, Renderable):
     tags: list[str]
     thumbnail_url: str
     title: str
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
 
     @property
     def name(self) -> str:
@@ -255,7 +255,7 @@ class ChannelInfo(BaseModel, Renderable):
     broadcaster_login: str
     followed_at: str
     live: bool = Field(default=False, exclude=True)
-    render: RenderOpts = Field(default_factory=lambda: RenderOpts(markup=False), exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
     playable: bool = Field(default=False, exclude=True)
     followed: bool | None = Field(default=None, exclude=True)
 
@@ -336,7 +336,7 @@ class Segment(BaseModel, Renderable):
     is_recurring: bool = False
     broadcaster_name: str = Field(default='', exclude=True)
     name_width: int = Field(default=0, exclude=True)
-    render: RenderOpts = Field(default_factory=RenderOpts, exclude=True)
+    render: Render = Field(default_factory=Render, exclude=True)
 
     @property
     def name(self) -> str:
@@ -350,7 +350,7 @@ class Segment(BaseModel, Renderable):
             }
         )
 
-    def with_render(self, render: RenderOpts) -> Self:
+    def with_render(self, render: Render) -> Self:
         return self.model_copy(update={'render': render})
 
     def __str__(self) -> str:

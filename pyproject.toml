@@ -12,11 +12,11 @@ authors = [{ name = "mateconpizza", email = "81921095+mateconpizza@users.noreply
 requires-python = ">=3.11"
 version = "0.0.20"
 dependencies = [
-  "httpx==0.23.3",
+  "httpx>=0.28.1,<0.29",
   "python-dotenv",
   "pydantic>=2.8,<3",
   "tenacity==8.4.2",
-  "pyselector>=0.0.51",
+  "pyselector>=0.0.53",
 ]
 
 [project.scripts]

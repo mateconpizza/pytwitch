@@ -54,6 +54,13 @@ class APITest(TwitchApi):
             return httpx.Response(404, json={'message': f'missing fixture: {path}'})
 
         items = json.loads(path.read_text(encoding='utf-8'))
+
+        # A fixture that is already a full response, or a single object
+        # (e.g. schedule), has nothing to filter or paginate.
+        if isinstance(items, dict):
+            body = items if 'data' in items else {'data': items}
+            return httpx.Response(200, json=body)
+
         query = request.url.params
 
         for param, field in FILTERS.get(endpoint, {}).items():

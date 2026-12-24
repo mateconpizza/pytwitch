@@ -38,6 +38,7 @@ class FollowedContentClip(BaseModel, Renderable):
     is_featured: bool = False
     render: opts.Render = Field(default_factory=opts.Render, exclude=True)
     playable: bool = Field(default=True, exclude=True)
+    watched: bool = Field(default=False, exclude=True)
 
     @property
     def key(self) -> str:
@@ -56,7 +57,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             fmt.short(self.title, TITLE_MAX_LENGTH),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE,
+            foreground=ColorName.WHITE if not self.watched else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -64,7 +65,7 @@ class FollowedContentClip(BaseModel, Renderable):
     def creator_fmt(self) -> str:
         return self._span(
             self.creator_name,
-            foreground=ColorName.CYAN,
+            foreground=ColorName.CYAN if not self.watched else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
         )
 
@@ -80,7 +81,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.RED,
+            foreground=ColorName.RED if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -94,7 +95,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             duration,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW,
+            foreground=ColorName.YELLOW if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -110,7 +111,7 @@ class FollowedContentClip(BaseModel, Renderable):
         return self._span(
             fmt.date(self.created_at),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW,
+            foreground=ColorName.YELLOW if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -119,9 +120,9 @@ class FollowedContentClip(BaseModel, Renderable):
             return ''
 
         return self._span(
-            '[FEATURED]',
+            '[FEATURED]' if not self.watched else '[ PLAYED ]',
             size=PangoMarkup.Size.SMALL,
-            foreground=ColorName.GREEN,
+            foreground=ColorName.GREEN if not self.watched else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
             font_variant=PangoMarkup.FontVariant.ALL_SMALL_CAPS,
         )
@@ -171,6 +172,7 @@ class FollowedContentVideo(BaseModel, Renderable):
     created_at: str
     render: opts.Render = Field(default_factory=opts.Render, exclude=True)
     playable: bool = Field(default=True, exclude=True)
+    watched: bool = Field(default=False, exclude=True)
 
     @property
     def key(self) -> str:
@@ -185,25 +187,25 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.short(self.title, TITLE_MAX_LENGTH),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.WHITE,
-            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.WHITE if not self.watched else ColorName.LIGHT_GREY,
+            weight=PangoMarkup.Weight.BOLD if not self.watched else PangoMarkup.Weight.LIGHT,
         )
 
     @property
     def user_fmt(self) -> str:
         return self._span(
             self.user_name,
-            foreground=ColorName.CYAN,
-            weight=PangoMarkup.Weight.BOLD,
+            foreground=ColorName.CYAN if not self.watched else ColorName.LIGHT_GREY,
+            weight=PangoMarkup.Weight.BOLD if not self.watched else PangoMarkup.Weight.LIGHT,
         )
 
     @property
     def type_fmt(self) -> str:
         return self._span(
-            f'[{self.type.upper()}]',
+            f'[{self.type.upper()}]' if not self.watched else '[ PLAYED ]',
             size=PangoMarkup.Size.SMALL,
             foreground=ColorName.GREY,
-            weight=PangoMarkup.Weight.BOLD,
+            weight=PangoMarkup.Weight.BOLD if not self.watched else PangoMarkup.Weight.LIGHT,
         )
 
     @property
@@ -211,7 +213,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             f'{fmt.number(self.view_count)} views',
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.RED,
+            foreground=ColorName.RED if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -219,7 +221,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             self.duration,
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW,
+            foreground=ColorName.YELLOW if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -235,8 +237,8 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.date(self.created_at),
             size=PangoMarkup.Size.MEDIUM,
-            weight=PangoMarkup.Weight.BOLD,
-            foreground=ColorName.YELLOW,
+            weight=PangoMarkup.Weight.BOLD if not self.watched else PangoMarkup.Weight.LIGHT,
+            foreground=ColorName.YELLOW if not self.watched else ColorName.LIGHT_GREY,
         )
 
     @property
@@ -244,7 +246,7 @@ class FollowedContentVideo(BaseModel, Renderable):
         return self._span(
             fmt.date(self.published_at),
             size=PangoMarkup.Size.MEDIUM,
-            foreground=ColorName.YELLOW,
+            foreground=ColorName.YELLOW if not self.watched else ColorName.LIGHT_GREY,
         )
 
     def __str__(self) -> str:

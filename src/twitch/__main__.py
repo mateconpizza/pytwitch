@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING
 
+from twitch.constants import COMMANDS
 from twitch.constants import HELP_TEXT
 
 if TYPE_CHECKING:
@@ -21,6 +22,10 @@ def dispatch(argv: Sequence[str]) -> int | None:
         from twitch.__about__ import get_version
 
         print(__appname__, get_version())
+        return 0
+
+    if not any(arg in COMMANDS for arg in argv):
+        print(HELP_TEXT)
         return 0
 
     return None

@@ -25,7 +25,7 @@ https://github.com/mateconpizza/PyTwitch/assets/81921095/e8f07a06-d9dd-47e0-a6d4
 
 ### Requirements
 
-- **Runtime:** Python **≥ 3.11**
+- **Runtime:** Python **≥ 3.12**
 - **Media Player:** [`mpv`](https://mpv.io/)
 - **Menu / Launcher** _(at least one)_:
   - [`fzf`](https://github.com/junegunn/fzf)
@@ -75,10 +75,6 @@ arguments:
 authentication:
   --login             log in to Twitch
   --logout            log out from Twitch
-
-options:
-  --no-markup         disable Pango markup (rofi)
-  --no-ansi           disable ANSI color codes (fzf)
 
 examples:
   pytwitch --browse

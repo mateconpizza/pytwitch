@@ -5,18 +5,23 @@ requires = ["hatchling"]
 [project]
 name = "pytwitch-cli"
 description = "Simple menu tool for launching Twitch streams."
+version = "0.0.20"
+requires-python = ">=3.12"
 readme = "README.md"
 keywords = ["cli", "dmenu", "rofi", "twitch", "utility"]
 license = { file = "LICENSE.txt" }
 authors = [{ name = "mateconpizza", email = "81921095+mateconpizza@users.noreply.github.com" }]
-requires-python = ">=3.11"
-version = "0.0.20"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
 dependencies = [
   "httpx>=0.28.1,<0.29",
   "python-dotenv",
   "pydantic>=2.8,<3",
   "tenacity==8.4.2",
-  "pyselector>=0.0.54",
+  "pyselector>=0.0.55",
 ]
 
 [project.scripts]
@@ -62,7 +67,7 @@ output-format = "full"
 fix = false
 line-length = 120
 show-fixes = true
-target-version = "py311"
+target-version = "py312"
 exclude = [".venv", ".pytest_cache"]
 
 [tool.ruff.format]
@@ -132,16 +137,19 @@ order-by-type = true
 required-imports = ["from __future__ import annotations"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/twitch/player.py" = ["S603", "A001"]
 "src/twitch/__about__.py" = ["I002", "PLC0415"]
-"src/twitch/setup.py" = ["T201"]
 "src/twitch/__main__.py" = ["PLC0415", "T201"]
+"src/twitch/_exceptions.py" = ["PLC0415"]
+"src/twitch/app/account.py" = ["T201"]
+"src/twitch/app/views.py" = ["PLC0415"]
+"src/twitch/auth.py" = ["T201", "PLC0415"]
 "src/twitch/cli.py" = ["PLC0415"]
+"src/twitch/api.py" = ["PLC0415"]
+"src/twitch/constants.py" = ["T201", "PLC0415"]
 "src/twitch/menu/action.py" = ["PLC0415"]
 "src/twitch/menu/dev.py" = ["T201"]
-"src/twitch/_exceptions.py" = ["PLC0415"]
-"src/twitch/auth.py" = ["T201"]
-"src/twitch/app/account.py" = ["T201"]
+"src/twitch/player.py" = ["S603", "A001"]
+"src/twitch/setup.py" = ["T201", "PLC0415", "N814"]
 "tests/**/*" = [
   "S101",   # use of `assert` detected
   "ARG002", # unused-method-argument

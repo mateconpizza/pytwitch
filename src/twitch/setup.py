@@ -19,6 +19,8 @@ from twitch.auth import load_credentials
 from twitch.client import Fetcher
 from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
+from twitch.decorator import astimeit
+from twitch.decorator import fake_delay
 from twitch.decorator import spinner
 from twitch.menu import opts
 
@@ -96,7 +98,9 @@ async def test(**kwargs: Any) -> int:  # noqa: ARG001
     return 0
 
 
+@astimeit
 @spinner('Starting...')
+@fake_delay(0.5)
 async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
     credentials = await load_credentials(args.env)
 

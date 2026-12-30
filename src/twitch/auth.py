@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 import os
 import time
 import webbrowser
+from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
 import httpx
-from dotenv import load_dotenv
-from pydantic import BaseModel
-from pydantic import ConfigDict
 
 from twitch import db
 from twitch.__about__ import __appname__
@@ -20,55 +17,77 @@ from twitch._exceptions import AuthError
 from twitch._exceptions import EnvValidationError
 from twitch.constants import APP_HOME
 from twitch.constants import IS_TESTING
+from twitch.decorator import astimeit
 from twitch.decorator import fake_delay
 from twitch.decorator import spinner
 
-log = logging.getLogger(__name__)
-
+VALIDATE_EVERY = 3600
 CLIENT_ID = 'db319pg2l9p0ourpwsw2ptawn39pbc'
 SCOPES = 'user:read:follows'
 AUTH_URL = 'https://id.twitch.tv/oauth2'
 ACCOUNTS_FILE = APP_HOME / 'accounts.json'
 
-
 if IS_TESTING:
     db.init_test_data()
 
 
-def _validate_credentials(credentials: dict[str, str]) -> None:
-    """
-    Validates that all required environment variables are set.
-
-    Raises:
-        EnvValidationError: If any required variable is not set.
-    """
-    for k, v in credentials.items():
-        if not v:
-            err = f'Missing required environment variable: {k}'
-            raise EnvValidationError(err)
-
-
-class Credentials(BaseModel):
-    access_token: str | None
+@dataclass(frozen=True, slots=True)
+class Credentials:
+    access_token: str
     client_id: str | None
-    user_id: str | None
+    user_id: str | None = None
+    refreshable: bool = False
 
-    def to_dict(self) -> dict[str, str]:
-        return self.__dict__
 
-    def validation(self) -> None:
-        return _validate_credentials(self.to_dict())
+@dataclass(frozen=True, slots=True)
+class AccountInfo:
+    id: str
+    account: str
+    permission: str
+    token_expires: str
 
-    @classmethod
-    def load(cls) -> Credentials:
-        access_token = os.environ.get('TWITCH_ACCESS_TOKEN')
-        client_id = os.environ.get('TWITCH_CLIENT_ID')
-        user_id = os.environ.get('TWITCH_USER_ID')
-        return cls(
-            access_token=access_token,
-            client_id=client_id,
-            user_id=user_id,
-        )
+
+class SessionAuth(httpx.Auth):
+    def __init__(self, access_token: str) -> None:
+        self._token = access_token
+        self._checked_at: float | None = None
+        self._lock = asyncio.Lock()
+
+    async def _get_token(self, rejected: str | None = None) -> str:
+        async with self._lock:
+            stale = self._checked_at is None or time.monotonic() - self._checked_at >= VALIDATE_EVERY
+            # if another request already refreshed, don't do it again
+            if stale or rejected == self._token:
+                self._token = (await load_session()).access_token
+                self._checked_at = time.monotonic()
+            return self._token
+
+    async def async_auth_flow(self, request: httpx.Request):
+        token = await self._get_token()
+        request.headers['Authorization'] = f'Bearer {token}'
+        response = yield request
+
+        if response.status_code == HTTPStatus.UNAUTHORIZED:
+            token = await self._get_token(rejected=token)
+            request.headers['Authorization'] = f'Bearer {token}'
+            yield request
+
+
+def stored_credentials() -> Credentials:
+    """The active account's token, not yet validated."""
+    with db.connect(db.PATH) as cur:
+        account = db.get_active_account(cur)
+
+    if account is None:
+        err = f'not logged in. run: {__appname__} --login'
+        raise AuthError(err)
+
+    return Credentials(
+        account.access_token,
+        CLIENT_ID,
+        account.id,
+        refreshable=True,
+    )
 
 
 async def login() -> int:
@@ -160,24 +179,15 @@ async def logout() -> int:
 
 
 @spinner('Fetching account info...')
-@fake_delay(2.0)
+@fake_delay(1.0)
 async def account_info() -> dict:
     credentials = await load_session()  # refreshes if needed
     async with httpx.AsyncClient(base_url=AUTH_URL) as http:
-        info = await _validate(http, credentials.access_token)  # ty: ignore[invalid-argument-type]
+        info = await _validate(http, credentials.access_token)
     if info is None:
         err = f'session expired. run: {__appname__} --login'
         raise AuthError(err)
     return info
-
-
-class AccountInfo(BaseModel):
-    model_config = ConfigDict(extra='ignore', defer_build=True)
-
-    id: int
-    account: str
-    permission: str
-    token_expires: str
 
 
 def build_account_info(info: dict) -> AccountInfo:
@@ -273,6 +283,7 @@ async def session_from_token(token: str) -> Credentials:
     return _credentials(token, info)
 
 
+@astimeit
 async def load_credentials(env: str | None = None) -> Credentials:
     load_envs(env)
     token = os.getenv('TWITCH_ACCESS_TOKEN')
@@ -292,7 +303,7 @@ async def load_credentials(env: str | None = None) -> Credentials:
         err = f'TWITCH_ACCESS_TOKEN not set, check {env}'
         raise AuthError(err)
 
-    return await load_session()
+    return stored_credentials()
 
 
 def load_envs(filepath: str | None = None) -> None:
@@ -300,13 +311,16 @@ def load_envs(filepath: str | None = None) -> None:
     if not filepath:
         return
 
+    from dotenv import load_dotenv
+
     envfilepath = Path(filepath).expanduser()
+
     if not envfilepath.exists():
         err = f'{envfilepath=!s} not found'
         raise EnvValidationError(err)
+
     if not envfilepath.is_file():
         err = f'{envfilepath=!s} is not a file'
         raise EnvValidationError(err)
 
-    log.info(f'env: loading envs from {envfilepath=!s}')
     load_dotenv(dotenv_path=envfilepath)

@@ -50,14 +50,23 @@ def _group_into_batches(ids: list[str], batch_size: int) -> Iterator[list[str]]:
 
 class API:
     base_url: httpx.URL
-    client: httpx.AsyncClient
 
     def __init__(self, credentials: Credentials) -> None:
         self.credentials = credentials
         self.base_url = TWITCH_API_BASE_URL
+        self.client: httpx.AsyncClient | None = None
 
     async def load_client(self) -> None:
-        self.client = httpx.AsyncClient(headers=self._get_request_headers())
+        auth = None
+        if self.credentials.refreshable:
+            from twitch.auth import SessionAuth
+
+            auth = SessionAuth(self.credentials.access_token)
+
+        self.client = httpx.AsyncClient(
+            headers=self._get_request_headers(),
+            auth=auth,
+        )
 
     async def validate_token(self) -> dict:
         url = 'https://id.twitch.tv/oauth2/validate'
@@ -84,13 +93,17 @@ class API:
         return params
 
     async def close(self) -> None:
-        log.debug('closing async client connection')
-        if not self.client:
+        if self.client is None:
             return
+        log.debug('closing async client connection')
         await self.client.aclose()
-        self.client = None  # ty: ignore[invalid-assignment]
+        self.client = None
 
     async def send_request(self, url: httpx.URL, query_params: QueryParamTypes, timeout: int = 5) -> httpx.Response:
+        if self.client is None:
+            err = 'client not loaded, call load_client() first'
+            raise RuntimeError(err)
+
         r = await self.client.get(url, params=query_params, timeout=timeout)
         r.raise_for_status()
         return r
@@ -125,7 +138,7 @@ class API:
         if not self._has_pagination(data):
             return data
 
-        if max_items >= items_collected:
+        if max_items > items_collected:
             next_cursor = data['pagination']['cursor']
             remaining_items = max_items - items_collected
 

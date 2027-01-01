@@ -21,7 +21,7 @@ from twitch.models.streams import FollowedStream  # noqa: TC001
 
 @dataclass(frozen=True, slots=True)
 class GameRef:
-    game_id: str
+    id: str
     game_name: str
 
 

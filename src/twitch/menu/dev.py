@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass
 from dataclasses import field
 from datetime import UTC
 from datetime import datetime
@@ -38,34 +37,7 @@ class Development(StrEnum):
     PRINT_TYPE = 'print-type'
 
 
-OPTIONS = (
-    opts.Option(
-        action=Development.SEP,
-        label=Development.SEP,
-        label_color=ColorName.GREY,
-        desc_color=ColorName.GREY,
-    ),
-    opts.Option(Development.PRINT_JSON, 'Print', 'Print as JSON', label_color=ColorName.DARK_YELLOW),
-    opts.Option(Development.PRINT_TYPE, 'Type', 'Print object type', label_color=ColorName.DARK_YELLOW),
-    opts.Option(Development.SAVE_JSON, 'Json', 'Save as JSON', label_color=ColorName.DARK_YELLOW),
-    opts.Option(Development.SAVE_JSON_DATE, 'Json', 'Save as JSON with date', label_color=ColorName.DARK_YELLOW),
-)
-
-_BY_ACTION = {o.action: o for o in OPTIONS}
-_DESC_WIDTH = max(len(o.description) for o in OPTIONS)
-
-# action: (symbol, label, color). The one place that describes each entry.
-_DISPLAY: dict[Development, tuple[str, str, ColorName]] = {
-    Development.SEP: (LINE_SEP, LINE_SEP * 20, ColorName.GREY),
-    Development.SAVE_JSON: ('↓', 'SAVE JSON', ColorName.DARK_CYAN),
-    Development.SAVE_JSON_DATE: ('↓', 'SAVE JSON + DATE', ColorName.DARK_CYAN),
-    Development.PRINT_JSON: ('≡', 'PRINT JSON', ColorName.GREEN),
-    Development.PRINT_TYPE: ('≡', 'PRINT TYPE', ColorName.GREEN),
-}
-
-
-@dataclass(frozen=True, slots=True)
-class DevOption(models.Renderable):
+class DevOption(opts.Option):
     action: Development
     render: Render = field(repr=False)
 
@@ -73,17 +45,19 @@ class DevOption(models.Renderable):
     def is_separator(self) -> bool:
         return self.action == LINE_SEP
 
-    def __str__(self) -> str:
-        return opts.format_option(
-            _BY_ACTION[self.action],
-            render=self.render,
-            desc_width=_DESC_WIDTH,
-        )
+
+_OPTIONS = (
+    DevOption(action=Development.SEP, label=Development.SEP, label_color=ColorName.GREY, desc_color=ColorName.GREY),
+    DevOption(Development.PRINT_JSON, 'Print', 'Print as JSON', label_color=ColorName.DARK_YELLOW),
+    DevOption(Development.PRINT_TYPE, 'Type', 'Print object type', label_color=ColorName.DARK_YELLOW),
+    DevOption(Development.SAVE_JSON, 'JSON', 'Save as JSON', label_color=ColorName.YELLOW),
+    DevOption(Development.SAVE_JSON_DATE, 'JSON', 'Save as JSON with date', label_color=ColorName.YELLOW),
+)
 
 
-def options(render: Render) -> dict[str, DevOption]:
+def options() -> dict[str, DevOption]:
     """Dev entries to merge into any menu's items."""
-    return {f'dev:{a}': DevOption(action=a, render=render) for a in Development}
+    return {f'{o.action.value}:{i}' if o.is_separator else o.action.value: o for i, o in enumerate(_OPTIONS)}
 
 
 def run(action: Development, menu: Menu, items: Mapping[str, Any]) -> None:
@@ -95,9 +69,10 @@ def run(action: Development, menu: Menu, items: Mapping[str, Any]) -> None:
         case Development.PRINT_JSON:
             print(models.to_json(items, exclude=Development))
         case Development.PRINT_TYPE:
+            width = max(map(len, items), default=0)
             for key, value in items.items():
                 kind = type(value)
-                print(f'{key:<22}: {kind.__module__}.{kind.__qualname__}')
+                print(f'{key:<{width}}: {kind.__module__}.{kind.__qualname__}')
         case _:  # SEP
             pass
 
@@ -122,5 +97,4 @@ def ask_filename(menu: Menu) -> str | None:
     answer = menu.input('filename: ', mesg='> save as JSON file')
     if not answer:
         return None
-    # keep the file inside FIXTURES: no directories, no "../"
     return Path(answer.replace(' ', '-')).name or None

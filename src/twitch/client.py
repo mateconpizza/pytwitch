@@ -221,6 +221,14 @@ class Fetcher:
         return channels.FollowedChannelInfo(**data[0], render=r)
 
     @astimeit
+    @fake_delay(0.5)
+    async def get_stream_by_id(self, user_id: str, r: Render) -> FollowedStream | None:
+        data = await self.api.channels.streams_by_ids([user_id])
+        if len(data) == 0:
+            return None
+        return FollowedStream(**data[0], render=r)
+
+    @astimeit
     async def update_local_followed(
         self, items: Mapping[str, local.LocalFollowedChannel], r: Render
     ) -> Mapping[str, local.LocalFollowedChannel | FollowedStream]:

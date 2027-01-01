@@ -11,6 +11,7 @@ from pyselector.colors import ColorName
 from pyselector.markup import PangoMarkup
 
 from twitch import fmt
+from twitch.constants import MIDDLE_DOT
 from twitch.constants import TITLE_MAX_LENGTH
 from twitch.menu import opts
 from twitch.models import Renderable
@@ -19,6 +20,7 @@ from twitch.models import Renderable
 class FollowedContentClip(BaseModel, Renderable):
     model_config = ConfigDict(extra='ignore')
 
+    id: str
     broadcaster_id: str
     broadcaster_name: str
     created_at: str
@@ -27,7 +29,6 @@ class FollowedContentClip(BaseModel, Renderable):
     duration: float
     embed_url: str
     game_id: str
-    id: str
     language: str
     thumbnail_url: str
     title: str
@@ -51,6 +52,17 @@ class FollowedContentClip(BaseModel, Renderable):
     @property
     def name(self) -> str:
         return self.creator_name
+
+    @property
+    def header(self) -> str:
+        title = fmt.short(self.title, TITLE_MAX_LENGTH)
+        seconds = int(self.duration)
+        minutes, seconds = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+
+        duration = f'{hours}:{minutes:02d}:{seconds:02d}' if hours else f'{minutes}:{seconds:02d}'
+
+        return f'{self.creator_name} {MIDDLE_DOT} {title} {MIDDLE_DOT} on {self.broadcaster_name} ({duration})'
 
     @property
     def title_fmt(self) -> str:
@@ -116,11 +128,8 @@ class FollowedContentClip(BaseModel, Renderable):
 
     @property
     def featured_fmt(self) -> str:
-        if not self.is_featured:
-            return ''
-
         return self._span(
-            '[FEATURED]' if not self.watched else '[ PLAYED ]',
+            '[ PLAYED ]' if self.watched else '[FEATURED]' if self.is_featured else '',
             size=PangoMarkup.Size.SMALL,
             foreground=ColorName.GREEN if not self.watched else ColorName.LIGHT_GREY,
             weight=PangoMarkup.Weight.BOLD,
@@ -153,6 +162,7 @@ class FollowedContentClip(BaseModel, Renderable):
 class FollowedContentVideo(BaseModel, Renderable):
     model_config = ConfigDict(extra='ignore')
 
+    id: str
     user_id: str
     user_login: str
     user_name: str
@@ -166,7 +176,6 @@ class FollowedContentVideo(BaseModel, Renderable):
     published_at: str
     muted_segments: Any
     language: str
-    id: str
     duration: str
     description: str
     created_at: str

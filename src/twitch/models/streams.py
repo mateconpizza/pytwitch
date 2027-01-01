@@ -54,6 +54,7 @@ class FollowedStream(BaseModel, Renderable):
             self.name,
             weight=PangoMarkup.Weight.BOLD,
             foreground=ColorName.CYAN,
+            size=PangoMarkup.Size.LARGE,
         )
 
     @property

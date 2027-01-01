@@ -14,12 +14,14 @@ LINE_SEP = constants.Icons.LIGHT_HORIZONTAL
 class Signal(Enum):
     BACK = auto()
     QUIT = auto()
+    STAY = auto()
 
 
 Result = int | Signal
 
 
 class Navigation(StrEnum):
+    SEP = LINE_SEP
     BACK = 'back'
     QUIT = 'quit'
 
@@ -76,6 +78,13 @@ class Game(StrEnum):
 class Event(StrEnum):
     SET_REMINDER = 'set_reminder'
     REMOVE_REMINDER = 'remove_reminder'
+    HIDE = 'hide_channel_events'
+
+
+class Clip(StrEnum):
+    PLAY = 'play'
+    CREATOR = 'author'
+    BROADCASTER = 'broadcaster'
 
 
 def exit_code(result: Result) -> int:

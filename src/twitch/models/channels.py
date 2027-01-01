@@ -42,6 +42,10 @@ class FollowedChannelInfo(BaseModel, Renderable):
     playable: bool = Field(default=False, exclude=True)
 
     @property
+    def id(self) -> str:
+        return self.broadcaster_id
+
+    @property
     def name(self) -> str:
         return self.broadcaster_name
 
@@ -109,6 +113,10 @@ class FollowedChannel(BaseModel, Renderable):
         return hash((self.user_id, self.name))
 
     @property
+    def id(self) -> str:
+        return self.broadcaster_id
+
+    @property
     def name(self) -> str:
         return str(self)
 
@@ -144,12 +152,12 @@ class FollowedChannel(BaseModel, Renderable):
 class Channel(BaseModel, Renderable):
     model_config = ConfigDict(extra='ignore')
 
+    id: str
     broadcaster_language: str
     broadcaster_login: str
     display_name: str
     game_id: str
     game_name: str
-    id: str
     is_live: bool
     started_at: str
     tag_ids: list[str]
@@ -262,6 +270,10 @@ class ChannelInfo(BaseModel, Renderable):
         return hash((self.user_id, self.name))
 
     @property
+    def id(self) -> str:
+        return self.broadcaster_id
+
+    @property
     def name(self) -> str:
         return self.broadcaster_name
 
@@ -308,6 +320,10 @@ class ChannelSchedule(BaseModel):
     broadcaster_login: str
     broadcaster_name: str
     segments: list[Segment] | None = None
+
+    @property
+    def id(self) -> str:
+        return self.broadcaster_id
 
     @property
     def name(self) -> str:

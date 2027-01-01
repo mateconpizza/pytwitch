@@ -11,9 +11,8 @@ from twitch.cache import TTL_LONG
 from twitch.cache import TTL_LONGER
 from twitch.cache import TTL_SHORT
 from twitch.cache import AsyncTTLCache
+from twitch.models import channels
 from twitch.models.category import Category
-from twitch.models.channels import ChannelSchedule
-from twitch.models.channels import Segment
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,6 +44,9 @@ class Content:
         self.cache = AsyncTTLCache()
         self.local = Local(self.fetch, self.cache, render)
 
+    async def close(self) -> None:
+        return await self.fetch.api.close()
+
     async def _cached(self, key, loader, ttl: int):
         return await self.cache.get_or_set(
             key=key,
@@ -64,8 +66,16 @@ class Content:
             return items, '> No streams online found'
         return items, f'> Showing ({len(items)}) streams'
 
-    async def channels(self):
+    async def followed_channels(self):
         return await self._cached('followed-channels', self._load_channels, TTL_LONG)
+
+    async def channel_by_id(self, channel_id: str) -> channels.FollowedChannelInfo | None:
+        return await self._cached(
+            f'channel-{channel_id}', lambda: self.fetch.get_channel_info(channel_id, self.render), TTL_LONGER
+        )
+
+    async def get_stream_by_id(self, user_id: str) -> FollowedStream | None:
+        return await self.fetch.get_stream_by_id(user_id, self.render)
 
     async def game(self, game_id: str) -> Game | None:
         return await self._cached(('game', game_id), lambda: self.fetch.game_by_id(game_id, self.render), TTL_LONGER)
@@ -78,8 +88,8 @@ class Content:
         return {s.name: s for s in streams}
 
     async def is_followed(self, user_id) -> bool:
-        channels, _ = await self.channels()
-        return str(user_id) in {str(c.broadcaster_id) for c in channels.values()}
+        followed_channels, _ = await self.followed_channels()
+        return str(user_id) in {str(c.broadcaster_id) for c in followed_channels.values()}
 
     async def _load_channels(self) -> TwitchData:
         items = {c.broadcaster_name: c for c in await self.fetch.channels_followed()}
@@ -102,7 +112,7 @@ class Content:
     # per channel
 
     async def clips(self, item):
-        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONG)
+        return await self._cached(('channel-clips', item.user_id), lambda: self._load_clips(item), TTL_LONGER)
 
     async def _load_clips(self, item):
         log.info("processing user='%s' clips", item.name)
@@ -113,7 +123,7 @@ class Content:
         return items, f'> Showing ({len(items)}) clips from <{item.name}> channel'
 
     async def game_clips(self, game_id: str):
-        return await self._cached(('game-clips', game_id), lambda: self._load_game_clips(game_id), TTL_LONG)
+        return await self._cached(('game-clips', game_id), lambda: self._load_game_clips(game_id), TTL_LONGER)
 
     async def _load_game_clips(self, game_id: str):
         clips = await self.fetch.game_clips(game_id, self.render)
@@ -191,11 +201,11 @@ class Content:
 
     def _schedule_events(
         self,
-        channels: Iterable[ChannelSchedule],
+        chans: Iterable[channels.ChannelSchedule],
         *,
-        key: Callable[[ChannelSchedule, Segment], str],
-    ) -> dict[str, Segment]:
-        pairs = [(channel, segment) for channel in channels for segment in channel.segments or []]
+        key: Callable[[channels.ChannelSchedule, channels.Segment], str],
+    ) -> dict[str, channels.Segment]:
+        pairs = [(channel, segment) for channel in chans for segment in channel.segments or []]
 
         if not pairs:
             return {}
@@ -218,11 +228,11 @@ class Content:
         if not data or not data.get('segments'):
             return {}, '> No upcoming event found'
 
-        channel = ChannelSchedule(
+        channel = channels.ChannelSchedule(
             broadcaster_id=data['broadcaster_id'],
             broadcaster_login=data['broadcaster_login'],
             broadcaster_name=data['broadcaster_name'],
-            segments=[Segment(**segment, render=self.render) for segment in data['segments']],
+            segments=[channels.Segment(**segment, render=self.render) for segment in data['segments']],
         )
 
         events = self._schedule_events(
@@ -243,10 +253,10 @@ class Content:
         )
 
     async def all_upcoming_events(self):
-        channels = await self._load_all_upcoming_events()
+        chans = await self._load_all_upcoming_events()
 
         events = self._schedule_events(
-            channels.values() if channels else [],
+            chans.values() if chans else [],
             key=lambda channel, segment: f'{channel.broadcaster_id}:{segment.id}',
         )
 
@@ -255,5 +265,5 @@ class Content:
 
         return events, f'> Upcoming streams ({len(events)})'
 
-    async def _load_all_upcoming_events(self) -> Mapping[str, ChannelSchedule]:
+    async def _load_all_upcoming_events(self) -> Mapping[str, channels.ChannelSchedule]:
         return await self._cached('all-upcoming-events', self.fetch._upcoming_events, TTL_LONGER)

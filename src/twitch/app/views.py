@@ -1,18 +1,17 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import replace
 from typing import TYPE_CHECKING
 from typing import Any
 
-from twitch import clipboard
 from twitch import fmt
 from twitch import sort
 from twitch._exceptions import ItemNotPlaylableError
 from twitch.constants import ActionAborted
 from twitch.constants import UserCancel
 from twitch.menu import action
-from twitch.menu import dev
 from twitch.menu import opts
 from twitch.models.category import GameRef
 
@@ -69,7 +68,7 @@ class Views:
         return await self._list(*await self.content.streams())
 
     async def channels(self) -> action.Result:
-        return await self._list(*await self.content.channels())
+        return await self._list(*await self.content.followed_channels())
 
     async def local_channels(self) -> action.Result:
         return await self._list(*await self.content.local_channels())
@@ -90,7 +89,7 @@ class Views:
         return await self._pick_and_play(*await self.content.videos(item))
 
     async def clips(self, item) -> action.Result:
-        return await self._pick_and_play(*await self.content.clips(item))
+        return await self._browse_clips(*await self.content.clips(item))
 
     async def upcoming_event(self, item: FollowedStream) -> action.Result:
         return await self._show_upcoming_events(lambda: self.content.upcoming_event(item.user_id))
@@ -105,7 +104,7 @@ class Views:
         return await self._browse_categories(await self.content.local_games_with_streams(games), 'followed')
 
     async def game_clips(self, game_id: str) -> action.Result:
-        return await self._pick_and_play(*await self.content.game_clips(game_id))
+        return await self._browse_clips(*await self.content.game_clips(game_id))
 
     async def game_videos(self, game_id: str) -> action.Result:
         return await self._pick_and_play(*await self.content.game_videos(game_id))
@@ -125,7 +124,7 @@ class Views:
         return await self.run(streams, mesg, on_escape=action.Signal.BACK)
 
     async def by_channel_query(self) -> action.Result:
-        query = self.prompt.take_input('Search <channels> by query', 'TwitchChannelSearch> ')
+        query = self.prompt.input('Search <channels> by query', 'TwitchChannelSearch> ')
         if not query:
             log.warning('query search cancelled by user')
             return action.Signal.BACK
@@ -136,8 +135,14 @@ class Views:
             f'> Showing ({len(items)}) <channels> by query: "{query}"',
         )
 
+    async def account(self) -> action.Result:
+        from twitch.app import account
+
+        acc = account.Account(self.content, self.prompt)
+        return await acc.view()
+
     async def by_game_query(self) -> action.Result:
-        query = self.prompt.take_input('Search <games> or <categories>', 'TwitchGameSearch> ')
+        query = self.prompt.input('Search <games> or <categories>', 'TwitchGameSearch> ')
         if not query:
             log.warning('query search cancelled by user')
             return action.Signal.BACK
@@ -158,83 +163,51 @@ class Views:
             action.Game.UNFOLLOW: self.actions.unfollow_game,
             action.Game.FOLLOW: self._game_follow,
         }
-        if self.prompt.dev:
-            handlers.update(self._get_dev_actions())
 
-        selected_index = 0
+        async def options():
+            is_followed = await self.content.local.games.is_followed(item.id)
+            hidden = action.Game.FOLLOW if is_followed else action.Game.UNFOLLOW
+            options = {o.action.value: o for o in opts.GAMES if o.action != hidden}
+            return self.prompt.with_dev(options)
 
-        while True:
-            hidden = {action.Game.UNFOLLOW, action.Game.FOLLOW}
-            is_followed = await self.content.local.games.is_followed(item.game_id)
+        async def pick(opt):
+            handler = handlers.get(opt.action)
+            return await handler(item.id) if handler else action.Signal.STAY
 
-            if not is_followed:
-                hidden.remove(action.Game.FOLLOW)
-            else:
-                hidden.remove(action.Game.UNFOLLOW)
-
-            options = {o.action.value: o for o in opts.GAMES if o.action not in hidden}
-            opt, _keycode = self.prompt.select(
-                options,
-                mesg=f'> game <{item.game_name}> actions',
-                preprocessor=self.prompt.formatter(options),
-                selected_index=selected_index,
-            )
-
-            if opt is None or opt.action == action.Navigation.BACK:
-                return action.Signal.BACK
-
-            selected_index = opts.index_of(
-                options.values(),
-                opt,
-                default=selected_index,
-            )
-
-            if opt.action == action.Navigation.QUIT:
-                return action.Signal.QUIT
-
-            if handler := handlers.get(opt.action):
-                result = await handler(item.game_id)
-                if result is not action.Signal.BACK:
-                    return result
+        return await self.prompt.loop(
+            options=options,
+            on_pick=pick,
+            mesg=f'> game <{item.game_name}> actions',
+            dev_items={item.id: item},
+        )
 
     # items
 
-    async def run(self, items, mesg: str, *, on_escape=None) -> action.Result:
-        options = self.prompt.with_dev_opts(items)
-        selected_index = 0
-
-        while True:
-            opt, keycode = self.prompt.select(
-                options,
-                mesg=mesg,
-                selected_index=selected_index,
-            )
-
-            if opt is None and len(items) == 0:
+    async def run(self, items, mesg, *, on_escape=None):
+        def cancel(key):
+            if not items:
                 return action.Signal.BACK
+            if key == UserCancel(1) and on_escape is not None:
+                return on_escape
+            return UserCancel(key)
 
-            selected_index = opts.index_of(
-                options.values(),
-                opt,
-                default=selected_index,
-            )
-
-            if isinstance(opt, dev.DevOption):
-                dev.run(opt.action, self.prompt.menu, items)
-                continue
-
-            if opt is None:
-                if keycode == UserCancel(1) and on_escape is not None:
-                    return on_escape
-                return UserCancel(keycode)
-
-            if not hasattr(opt, 'playable'):
-                err = f'{opt!r} is not playable'
+        async def pick(item):
+            if not hasattr(item, 'playable'):
+                err = f'{item!r} is not playable'
                 raise ItemNotPlaylableError(err)
+            return await self._item_actions(item)
 
-            result = await self._item_actions(opt)
-            if result is not action.Signal.BACK:
-                return result
+        options = self.prompt.with_nav(
+            self.prompt.with_dev(items),
+        )
+
+        return await self.prompt.loop(
+            options=options,
+            on_pick=pick,
+            mesg=mesg,
+            on_cancel=cancel,
+            dev_items=items,
+        )
 
     async def _item_actions(self, item) -> action.Result:
         handlers = {
@@ -249,41 +222,33 @@ class Views:
             action.Stream.UNFOLLOW: self.actions.unfollow_channel,
             action.Stream.UPCOMING: self.upcoming_event,
         }
-        if self.prompt.dev:
-            handlers.update(self._get_dev_actions())
 
         mesg = f'> item <{item.name}> actions'
         hidden: set[action.Stream] = set()
-        selected_index = 0
 
-        while True:
-            options = {key: o for key, o in (await self._action_options(item)).items() if o.action not in hidden}
-            opt, _ = self.prompt.select(
-                options,
-                mesg=mesg,
-                preprocessor=self.prompt.formatter(options),
-                selected_index=selected_index,
-            )
-            if opt is None or opt.action == action.Navigation.BACK:
+        async def options():
+            all_options = await self._action_options(item)
+            options = {k: o for k, o in all_options.items() if o.action not in hidden}
+            return self.prompt.with_dev(options)
+
+        async def pick(opt):
+            nonlocal mesg
+            handler = handlers.get(opt.action)
+            if not handler:
                 return action.Signal.BACK
+            result = await handler(item=item)
+            if opt.action == action.Stream.PLAY:
+                hidden.add(action.Stream.PLAY)
+                mesg = f'> item <{item.name}> actions\n> Playing stream in MPV'
+                return action.Signal.BACK
+            return result
 
-            selected_index = opts.index_of(
-                options.values(),
-                opt,
-                default=selected_index,
-            )
-
-            if opt.action is action.Navigation.QUIT:
-                return action.Signal.QUIT
-
-            if handler := handlers.get(opt.action):
-                result = await handler(item=item)
-                if opt.action == action.Stream.PLAY:
-                    hidden.add(action.Stream.PLAY)
-                    mesg = f'> item <{item.name}> actions\n> Playing stream in MPV'
-                    continue
-                if result is not action.Signal.BACK:
-                    return result
+        return await self.prompt.loop(
+            options=options,
+            on_pick=pick,
+            mesg=lambda: mesg,
+            dev_items={item.user_id: item},
+        )
 
     async def _is_followed_on_twitch(self, item) -> bool:
         if (flag := getattr(item, 'followed', None)) is not None:
@@ -301,45 +266,48 @@ class Views:
         if not item.playable:
             hidden.update({action.Stream.PLAY, action.Stream.CHAT, action.Stream.GAME})
 
-        options = {o.action.value: o for o in opts.STREAM if o.action not in hidden}
+        return {o.action.value: o for o in opts.STREAM if o.action not in hidden}
 
-        if self.prompt.dev:
-            options.update({o.action.value: o for o in dev.OPTIONS})
+    async def _go_to_broadcaster(self, user_id: str) -> action.Result:
+        channel, stream = await asyncio.gather(
+            self.content.channel_by_id(user_id),
+            self.content.get_stream_by_id(user_id),
+        )
 
-        return options
+        item = stream or channel
+        if not item:
+            self.prompt.select({}, mesg='> Not found')
+            return action.Signal.STAY
 
-    async def _pick_and_play(self, items, mesg: str) -> action.Result:
-        selected_index = 0
+        return await self.run(
+            {item.name: item},
+            f'> channel <{item.name}>',
+            on_escape=action.Signal.BACK,
+        )
 
-        while True:
-            opt, keycode = self.prompt.select(
-                items,
-                mesg=mesg,
-                selected_index=selected_index,
-            )
+    def _cancel(self, key):
+        if key in (UserCancel(1), ActionAborted(130)):
+            return action.Signal.BACK
+        return key
 
-            if keycode in (UserCancel(1), ActionAborted(130)):
-                return action.Signal.BACK
+    async def _browse_clips(self, items, mesg: str) -> action.Result:
+        options = {o.action.value: o for o in opts.CLIPS}
+        handlers = {
+            action.Clip.PLAY: self._playit,
+            action.Clip.CREATOR: lambda item: self._go_to_broadcaster(item.creator_id),
+            action.Clip.BROADCASTER: lambda item: self._go_to_broadcaster(item.broadcaster_id),
+        }
 
-            if opt is None:
-                return keycode
+        async def pick(item):
+            return await self.prompt.choose(item, options, handlers, item.header)
 
-            selected_index = opts.index_of(
-                items.values(),
-                opt,
-                default=selected_index,
-            )
-
-            if not getattr(opt, 'playable', False):
-                err = f"item='{opt.name}' is not playable"
-                raise ItemNotPlaylableError(err)
-
-            if hasattr(opt, 'watched'):
-                opt.watched = True
-
-            result = await self.actions.play(opt)
-            if result is not action.Signal.BACK:
-                return result
+        return await self.prompt.loop(
+            options=self.prompt.with_nav(self.prompt.with_dev(items)),
+            on_pick=pick,
+            mesg=mesg,
+            dev_items=items,
+            on_cancel=self._cancel,
+        )
 
     async def info(self, item) -> action.Result:
         rows = opts.model_to_menu_opts(
@@ -391,78 +359,40 @@ class Views:
                 description=fmt.calculate_live_time(item.followed_at),
             )
 
-        mesg = f'> item <{item.name}> information\n> Hit enter to copy'
-        selected_index = 0
-
-        while True:
-            opt, _ = self.prompt.select(
-                rows,
-                mesg=mesg,
-                preprocessor=self.prompt.formatter(rows),
-                selected_index=selected_index,
-            )
-
-            if opt is None:
-                return action.Signal.BACK
-
-            selected_index = opts.index_of(
-                rows.values(),
-                opt,
-                default=selected_index,
-            )
-
-            clipboard.copy(opt.description)
-            mesg = f"> item <{item.name}> information\n> Copied '{opt.label}' to clipboard"
+        return await self.prompt.clipboard(
+            rows=self.prompt.with_nav(rows),
+            title=f'> item <{item.name}> information',
+        )
 
     async def _show_upcoming_events(self, fetch: Callable[[], Awaitable[tuple[Any, ...]]]) -> action.Result:
-        options = {o.action.value: o for o in opts.EVENTS}
+        event_options = {o.action.value: o for o in opts.EVENTS}
         handlers = {
             action.Event.SET_REMINDER: self.actions.set_reminder,
             action.Event.REMOVE_REMINDER: self.actions.remove_reminder,
+            action.Event.HIDE: self.actions.hide_event,
         }
-        if self.prompt.dev:
-            options.update({o.action.value: o for o in dev.OPTIONS})
-            handlers.update(self._get_dev_actions())
 
         items, mesg = await fetch()
-        menu_items = self.prompt.with_dev_opts(items)
-        selected_index = 0
+        menu_items = self.prompt.with_nav(self.prompt.with_dev(items))
 
-        while True:
-            opt, _keycode = self.prompt.select(
-                menu_items,
-                mesg,
-                selected_index=selected_index,
-            )
+        async def pick(item):
+            return await self.prompt.choose(item, event_options, handlers, '> Upcoming events')
 
-            if not opt:
-                return action.Signal.BACK
+        return await self.prompt.loop(
+            options=menu_items,
+            on_pick=pick,
+            mesg=mesg,
+            dev_items=items,
+        )
 
-            selected_index = opts.index_of(
-                menu_items.values(),
-                opt,
-                default=selected_index,
-            )
-
-            if isinstance(opt, dev.DevOption):
-                dev.run(opt.action, self.prompt.menu, items)
-                continue
-
-            event, _keycode = self.prompt.select(
-                options,
-                mesg='> Upcoming events',
-                preprocessor=self.prompt.formatter(options),
-            )
-            if not event:
-                continue
-
-            if event.action == action.Navigation.QUIT:
-                return action.Signal.QUIT
-
-            if handler := handlers.get(event.action):
-                result = await handler(item=opt)
-                if result is not action.Signal.BACK:
-                    return result
+    async def _pick_and_play(self, items, mesg: str) -> action.Result:
+        return await self.prompt.loop(
+            options=self.prompt.with_nav(self.prompt.with_dev(items)),
+            on_pick=self._playit,
+            mesg=mesg,
+            dev_items=items,
+            on_cancel=self._cancel,
+        )
 
     async def _browse_categories(self, categories: Mapping[str, Category], kind: str) -> action.Result:
         viewers = sum(c.total_viewers() for c in categories.values())
@@ -470,42 +400,17 @@ class Views:
         mesg = f'> Showing ({len(categories)}) {kind} categories ({chans} streams and {fmt.number(viewers)} viewers)'
         return await self._browse_games(categories, mesg)
 
-    async def _browse_games(self, games: Mapping[str, Any], mesg: str) -> action.Result:
-        """Let the user pick a game (or category) from `games` and open its menu."""
-        options = self.prompt.with_dev_opts(games)
-        selected_index = 0
+    async def _browse_games(self, games, mesg):
+        async def pick(game):
+            return await self.game(GameRef(id=game.id, game_name=game.name))
 
-        while True:
-            game, _keycode = self.prompt.select(
-                options,
-                mesg=mesg,
-                selected_index=selected_index,
-            )
-
-            if game is None:
-                return action.Signal.BACK
-
-            selected_index = opts.index_of(
-                options.values(),
-                game,
-                default=selected_index,
-            )
-
-            if isinstance(game, dev.DevOption):
-                dev.run(game.action, self.prompt.menu, games)
-                continue
-
-            result = await self.game(GameRef(game_id=game.id, game_name=game.name))
-            if result is not action.Signal.BACK:
-                return result
-
-    def _get_dev_actions(self) -> dict:
-        return {
-            dev.Development.PRINT_JSON: self.actions.print_item,
-            dev.Development.PRINT_TYPE: self.actions.print_type,
-            dev.Development.SAVE_JSON: self.actions.save_as_json,
-            dev.Development.SAVE_JSON_DATE: self.actions.save_as_json_with_date,
-        }
+        options = self.prompt.with_nav(self.prompt.with_dev(games))
+        return await self.prompt.loop(
+            options=options,
+            on_pick=pick,
+            mesg=mesg,
+            dev_items=games,
+        )
 
     async def _game_follow(self, game_id: str) -> action.Result:
         game = await self.content.game(game_id)
@@ -514,3 +419,11 @@ class Views:
             return action.Signal.BACK
         await self.actions.follow_game(game)
         return action.Signal.BACK
+
+    async def _playit(self, item) -> action.Result:
+        if not getattr(item, 'playable', False):
+            err = f"item='{item.name}' is not playable"
+            raise ItemNotPlaylableError(err)
+        if hasattr(item, 'watched'):
+            item.watched = True
+        return await self.actions.play(item)

@@ -110,7 +110,7 @@ def fake_delay(interval: float = 1.0) -> Callable[[Callable[P, Awaitable[R]]], C
     def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Coroutine[Any, Any, R]]:
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            if IS_TESTING:
+            if IS_TESTING and not os.getenv('TWITCH_NO_DELAY', ''):
                 await asyncio.sleep(interval)
             return await func(*args, **kwargs)
 

@@ -66,24 +66,11 @@ class Actions:
         self.content.local.games.unfollow(game_id)
         return action.Signal.BACK
 
-    async def print_item(self, item) -> action.Result:
-        dev.run(dev.Development.PRINT_JSON, self.menu, {item.name: item})
-        return action.Signal.BACK
-
-    async def print_type(self, item) -> action.Result:
-        dev.run(dev.Development.PRINT_TYPE, self.menu, {item.name: item})
-        return action.Signal.BACK
-
-    async def save_as_json(self, item) -> action.Result:
-        dev.run(dev.Development.SAVE_JSON, self.menu, {item.name: item})
-        return action.Signal.BACK
-
-    async def save_as_json_with_date(self, item) -> action.Result:
-        dev.run(dev.Development.SAVE_JSON_DATE, self.menu, {item.name: item})
-        return action.Signal.BACK
-
     async def set_reminder(self, item) -> action.Result:
         raise NotImplementedError
 
     async def remove_reminder(self, item) -> action.Result:
+        raise NotImplementedError
+
+    async def hide_event(self, item) -> action.Result:
         raise NotImplementedError

@@ -34,12 +34,12 @@ class LocalFollowedChannel(BaseModel, Renderable):
     followed: bool | None = Field(default=None, exclude=True)
 
     @property
-    def name(self) -> str:
-        return self.broadcaster_name
-
-    @property
     def id(self) -> str:
         return self.broadcaster_id
+
+    @property
+    def name(self) -> str:
+        return self.broadcaster_name
 
     @property
     def local(self) -> bool:

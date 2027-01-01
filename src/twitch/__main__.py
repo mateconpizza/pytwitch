@@ -6,7 +6,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from twitch.constants import COMMANDS
-from twitch.constants import HELP_TEXT
+from twitch.constants import show_help
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 def dispatch(argv: Sequence[str]) -> int | None:
     if any(arg in argv for arg in ('-h', '--help')):
-        print(HELP_TEXT)
+        show_help()
         return 0
 
     if any(arg in argv for arg in ('-V', '--version')):
@@ -25,7 +25,7 @@ def dispatch(argv: Sequence[str]) -> int | None:
         return 0
 
     if not any(arg in COMMANDS for arg in argv):
-        print(HELP_TEXT)
+        show_help()
         return 0
 
     return None

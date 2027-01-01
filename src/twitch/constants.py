@@ -41,33 +41,36 @@ class Icons(StrEnum):
 
 
 # cli help
-HELP_TEXT = f"""\
+def show_help() -> None:
+    from pyselector import Menu
+
+    from twitch.__about__ import __appname__
+
+    print(
+        f"""\
 Simple tool menu for watching streams and videos from Twitch.
 
 usage: {__appname__} (-s | -b | --login | --logout) [options]
 
 arguments:
-  -s, --streams       show streams and channels
-  -b, --browse        open Twitch browser menu
-  -m, --menu          select menu [rofi|dmenu|fzf|bemenu] (default: rofi)
-  -a, --args ARGS     additional arguments passed to mpv
-  -v, --verbose       increase verbosity (-v, -vv, or -vvv)
-  -h, --help          show this help
+    -b, --browse        open Twitch browser menu
+    -s, --streams       show streams and channels
+    -m, --menu          select menu ({', '.join(sorted(Menu.registered()))}) (default: rofi)
+    -a, --args ARGS     additional arguments passed to mpv
+    -v, --verbose       increase verbosity (-v, -vv, or -vvv)
+    -h, --help          show this help
 
 authentication:
-  --login             log in to Twitch
-  --logout            log out from Twitch
-
-options:
-  --no-markup         disable Pango markup (rofi)
-  --no-ansi           disable ANSI color codes (fzf)
+    --login             log in to Twitch
+    --logout            log out from Twitch
 
 examples:
-  {__appname__} --streams
-  {__appname__} --browse
-  {__appname__} --menu fzf --browse
-  {__appname__} --streams --args='--fullscreen'
-  {__appname__} --streams --args='--fullscreen --volume=70'"""  # noqa: S608
+    {__appname__} --streams
+    {__appname__} --browse
+    {__appname__} --menu fzf --streams
+    {__appname__} --streams --args='--fullscreen'
+    {__appname__} --streams --args='--fullscreen --volume=70'"""  # noqa: S608
+    )
 
 
 COMMANDS = {

@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import twitch._exceptions as exc
+from twitch import logger
 from twitch import setup
 from twitch.menu import action
 
@@ -27,24 +28,30 @@ async def amain(args: argparse.Namespace, menu: MenuInterface) -> int:
 
     twitch = await setup.app(menu, args)
 
-    if args.test:
-        return await setup.test(t=twitch)
-    return action.exit_code(await twitch.browse())
+    try:
+        if args.test:
+            return await setup.test(t=twitch)
+
+        if args.streams:
+            return action.exit_code(await twitch.views.all_streams())
+
+        return action.exit_code(await twitch.browse())
+    finally:
+        await twitch.close()
 
 
 def run() -> int:
-    import asyncio
-
-    from twitch import logger
-    from twitch import setup
-
     args = setup.args()
+
     logger.verbose(args.verbose)
     log = logging.getLogger(__name__)
     log.debug('arguments: %s', vars(args))
+
     menu = setup.menu(args)
 
     try:
+        import asyncio
+
         return asyncio.run(amain(args, menu))
     except KeyboardInterrupt:
         log.info('terminated by user')

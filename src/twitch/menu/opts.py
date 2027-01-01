@@ -54,6 +54,13 @@ class Option(models.Renderable):
 
 _NAVIGATION = (
     Option(
+        action=action.Navigation.SEP,
+        label=LINE_SEP,
+        description=LINE_SEP,
+        label_color=colors.ColorName.GREY,
+        desc_color=colors.ColorName.GREY,
+    ),
+    Option(
         action=action.Navigation.BACK,
         label='Back',
         description='Return to the previous menu',
@@ -232,7 +239,7 @@ ACCOUNT = (
 GAMES = (
     Option(
         action=action.Game.LIVE,
-        label='Streams',
+        label='Live',
         description='Browse live streams from this game',
     ),
     Option(
@@ -273,6 +280,31 @@ EVENTS = (
         label='Remove reminder',
         description='Stop notifications for this event',
     ),
+    Option(
+        action=action.Event.HIDE,
+        label='Hide events',
+        description="Don't show channel's events",
+    ),
+    *_NAVIGATION,
+)
+
+
+CLIPS = (
+    Option(
+        action=action.Clip.PLAY,
+        label='Play',
+        description='Play clip with mpv',
+    ),
+    Option(
+        action=action.Clip.CREATOR,
+        label='Creator',
+        description='Open clip creator menu',
+    ),
+    Option(
+        action=action.Clip.BROADCASTER,
+        label='Broadcaster',
+        description='Open broadcaster channel menu',
+    ),
     *_NAVIGATION,
 )
 
@@ -297,7 +329,7 @@ def format_option(opt: Option, *, render: Render, padding: int = 8, desc_width: 
     return f'{label}  {description}'
 
 
-def index_of(items: Iterable[T], target: object, *, default: int = 0) -> int:
+def index_of[T](items: Iterable[T], target: object, *, default: int = 0) -> int:
     """Position of `target` in `items` by identity, or `default` if it isn't there."""
     return next((i for i, item in enumerate(items) if item is target), default)
 

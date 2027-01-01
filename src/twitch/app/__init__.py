@@ -48,29 +48,14 @@ class App:
             action.Browse.QUERY_GAME: self.views.by_game_query,
             action.Browse.ACCOUNT: self.views.account,
         }
-        preprocessor = self.prompt.formatter(options)
-        selected_index = 0
-        while True:
-            opt, keycode = self.prompt.select(
-                options,
-                preprocessor=preprocessor,
-                selected_index=selected_index,
-            )
-            if opt is None:
-                return keycode
 
-            selected_index = opts.index_of(
-                options.values(),
-                opt,
-                default=selected_index,
-            )
+        async def pick(opt):
+            handler = handlers.get(opt.action)
+            return await handler() if handler else action.Signal.STAY
 
-            if opt.action == action.Navigation.BACK:
-                return 0
-
-            if handler := handlers.get(opt.action):
-                result = await handler()
-                if result is action.Signal.QUIT:
-                    return 0
-                if result is not action.Signal.BACK:
-                    return result
+        result = await self.prompt.loop(
+            options=options,
+            on_pick=pick,
+            on_cancel=lambda key: key,
+        )
+        return 0 if result in (action.Signal.BACK, action.Signal.QUIT) else result

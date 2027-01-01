@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 MIN_ACCOUNTS_FOR_SWITCH = 2
 
 
-class AccountMenu:
+class Account:
     """Account menu."""
 
     def __init__(self, content: Content, prompt: Prompt) -> None:

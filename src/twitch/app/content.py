@@ -45,6 +45,9 @@ class Content:
         self.cache = AsyncTTLCache()
         self.local = Local(self.fetch, self.cache, render)
 
+    async def close(self) -> None:
+        return await self.fetch.api.close()
+
     async def _cached(self, key, loader, ttl: int):
         return await self.cache.get_or_set(
             key=key,

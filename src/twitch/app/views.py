@@ -136,6 +136,12 @@ class Views:
             f'> Showing ({len(items)}) <channels> by query: "{query}"',
         )
 
+    async def account(self) -> action.Result:
+        from twitch.app import account
+
+        acc = account.Account(self.content, self.prompt)
+        return await acc.view()
+
     async def by_game_query(self) -> action.Result:
         query = self.prompt.take_input('Search <games> or <categories>', 'TwitchGameSearch> ')
         if not query:

@@ -17,7 +17,6 @@ from twitch.api_test import APITest
 from twitch.app import App
 from twitch.auth import load_credentials
 from twitch.client import Fetcher
-from twitch.constants import HELP_TEXT
 from twitch.constants import IS_TESTING
 from twitch.decorator import astimeit
 from twitch.decorator import fake_delay
@@ -32,7 +31,10 @@ log = logging.getLogger(__name__)
 
 
 def args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter, epilog=HELP_TEXT, add_help=False)
+    parser = argparse.ArgumentParser(
+        formatter_class=argparse.RawTextHelpFormatter,
+        add_help=False,
+    )
 
     opts_group = parser.add_argument_group(title='options')
     opts_group.add_argument('--no-markup', action='store_false')
@@ -58,6 +60,7 @@ def args() -> argparse.Namespace:
         help='colorize menu entries (default: %(default)s)',
     )
     parser.add_argument('-b', '--browse', action='store_true')
+    parser.add_argument('-s', '--streams', action='store_true')
     parser.add_argument('-v', '--verbose', action='count', default=0)
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('-t', '--test', action='store_true')
@@ -112,7 +115,7 @@ async def app(menu: MenuInterface, args: argparse.Namespace) -> App:
 
     return App(
         fetcher=fetcher,
-        menu=menu,
+        selector=menu,
         player_args=args.args,
         dev=args.dev,
         render=opts.Render(

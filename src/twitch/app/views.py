@@ -299,7 +299,7 @@ class Views:
         }
 
         async def pick(item):
-            return await self._choose(item, options, handlers, item.header)
+            return await self.prompt.choose(item, options, handlers, item.header)
 
         return await self.prompt.loop(
             options=self.prompt.with_nav(self.prompt.with_dev(items)),
@@ -376,7 +376,7 @@ class Views:
         menu_items = self.prompt.with_nav(self.prompt.with_dev(items))
 
         async def pick(item):
-            return await self._choose(item, event_options, handlers, '> Upcoming events')
+            return await self.prompt.choose(item, event_options, handlers, '> Upcoming events')
 
         return await self.prompt.loop(
             options=menu_items,
@@ -392,18 +392,6 @@ class Views:
             mesg=mesg,
             dev_items=items,
             on_cancel=self._cancel,
-        )
-
-    async def _choose(self, item, options, handlers, mesg: str) -> action.Result:
-        async def pick(event):
-            handler = handlers.get(event.action)
-            return await handler(item=item) if handler else action.Signal.STAY
-
-        return await self.prompt.loop(
-            options=options,
-            on_pick=pick,
-            mesg=mesg,
-            dev_items={item.user_id: item},
         )
 
     async def _browse_categories(self, categories: Mapping[str, Category], kind: str) -> action.Result:

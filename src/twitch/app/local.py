@@ -8,7 +8,6 @@ from abc import abstractmethod
 from datetime import UTC
 from datetime import datetime
 from typing import TYPE_CHECKING
-from typing import Generic
 from typing import TypeVar
 
 from twitch import db
@@ -35,7 +34,7 @@ def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec='seconds').replace('+00:00', 'Z')
 
 
-class DatabaseStore(ABC, Generic[T]):
+class DatabaseStore[T](ABC):
     table: db.Table
     cache_name: str
 

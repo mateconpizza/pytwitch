@@ -158,3 +158,15 @@ class Prompt:
             # BACK from a child menu means "return to this one"
             if result not in (action.Signal.STAY, action.Signal.BACK):
                 return result
+
+    async def choose(self, item, options, handlers, mesg: str) -> action.Result:
+        async def pick(event):
+            handler = handlers.get(event.action)
+            return await handler(item=item) if handler else action.Signal.STAY
+
+        return await self.loop(
+            options=options,
+            on_pick=pick,
+            mesg=mesg,
+            dev_items={item.id: item},
+        )
